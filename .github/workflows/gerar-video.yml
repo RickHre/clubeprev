@@ -1,6 +1,7 @@
 # Gera um vídeo só quando alguém com acesso pede. Quem pede é o comando do computador, que envia o material e apaga tudo depois.
-# Repositório público: os registros e o vídeo guardado podem ser vistos por outras pessoas enquanto existirem.
-# Textos, voz e foto vêm em um pacote, dentro de um release em rascunho, que só quem pode alterar o repositório enxerga.
+# Repositório público: os registros podem ser vistos por outras pessoas.
+# Textos, voz, foto, cenas prontas e vídeo ficam em um release em rascunho, que só quem pode alterar o repositório enxerga.
+# Se a máquina ou a rede falhar, "Re-run" repete esta mesma geração e aproveita as cenas já guardadas.
 name: Gerar vídeo
 run-name: Geração ${{ inputs.tag }}
 
@@ -40,13 +41,16 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-26.04 # já tem Chrome, Node 24 e gh
-    timeout-minutes: 45
-    # O GitHub só mostra rascunhos a quem pode escrever. O token vai apenas para o passo que baixa o pacote.
+    timeout-minutes: 60
+    # O GitHub só mostra rascunhos a quem pode escrever. O token vai apenas para os passos que baixam e guardam.
     permissions:
       contents: write
     defaults:
       run:
         shell: bash
+    env:
+      REPOSITORIO: ${{ github.repository }}
+      TENTATIVA: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,7 +65,7 @@ jobs:
           QUALIDADE: ${{ inputs.qualidade }}
           CENAS: ${{ inputs.cenas }}
         run: |
-          erro() { echo "::error::$1"; exit 1; }
+          erro() { echo "::error::$1"; echo "TIPO=conteudo" >> "$GITHUB_ENV"; exit 1; }
           [[ "$RELEASE" =~ ^[0-9]{1,20}$ ]] || erro "Número do rascunho inválido"
           [[ "$TAG" =~ ^material-[0-9a-f]{12}$ ]] || erro "Código do rascunho inválido"
           [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || erro "Conferência do pacote inválida"
@@ -69,37 +73,45 @@ jobs:
           [[ "$CENAS" =~ ^([0-9]{1,3}( [0-9]{1,3})*)?$ ]] || erro "Cenas inválidas: use números separados por um espaço"
           opcoes="$RUNNER_TEMP/material/config.json"
           if [[ -n "$CENAS" ]]; then opcoes+=" $CENAS --trecho=video"; fi
-          if [[ "$QUALIDADE" == final ]]; then opcoes+=" --final"; fi
-          { echo "OPCOES=$opcoes"; echo "RELEASE=$RELEASE"; echo "TAG=$TAG"; echo "SHA=$SHA"; } >> "$GITHUB_ENV"
+          prontas="$RUNNER_TEMP/material/trabalho/video"
+          if [[ "$QUALIDADE" == final ]]; then opcoes+=" --final"; prontas+="-final"; fi
+          { echo "PRONTAS=$prontas"; echo "OPCOES=$opcoes"; echo "RELEASE=$RELEASE"; echo "TAG=$TAG"; echo "SHA=$SHA"; } >> "$GITHUB_ENV"
 
+      # A rede é repetida dentro do programa, com esperas crescentes.
       - name: Baixar e abrir o pacote
         env:
           GH_TOKEN: ${{ github.token }}
-          REPOSITORIO: ${{ github.repository }}
-        run: |
-          gh api "repos/$REPOSITORIO/releases/$RELEASE" > "$RUNNER_TEMP/release.json"
-          anexo=$(node molde/pacote.mjs anexo "$RUNNER_TEMP/release.json" "$RELEASE" "$TAG") || { echo "$anexo"; exit 1; }
-          gh api -H "Accept: application/octet-stream" "repos/$REPOSITORIO/releases/assets/$anexo" > "$RUNNER_TEMP/pacote.tar"
-          node molde/pacote.mjs abrir "$RUNNER_TEMP/pacote.tar" "$RUNNER_TEMP/material" "$SHA"
+        run: node molde/pacote.mjs abrir "$RUNNER_TEMP/material" "$PRONTAS"
 
       - name: Instalar o ffmpeg
+        timeout-minutes: 15
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          for pausa in 10 30 60 0; do
+            if sudo timeout 180 apt-get -o Acquire::Retries=3 update -qq &&
+               sudo timeout 180 apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg; then break; fi
+            if [[ "$pausa" == 0 ]]; then echo "::error::Não consegui instalar o ffmpeg"; exit 1; fi
+            echo "Falhou. Nova tentativa em $pausa s."; sleep "$pausa"
+          done
           ffmpeg -version | head -n 1
           google-chrome --version
           node --version
 
+      # Erro aqui é da configuração ou do texto: repetir não resolve.
       - name: Ler a configuração
         run: |
           read -ra lista <<< "$OPCOES"
-          node molde/gerar.mjs "${lista[@]}" --checar
+          node molde/gerar.mjs "${lista[@]}" --checar || { echo "TIPO=conteudo" >> "$GITHUB_ENV"; exit 1; }
 
-      # Falha se o molde pedir "CONFERIR", se o vídeo sair sem som ou com a duração errada.
+      # Só gera as cenas que faltam. Saída 3 = erro do conteúdo; outra = falha da máquina.
       - name: Gerar e conferir
+        timeout-minutes: 30
         run: |
           read -ra lista <<< "$OPCOES"
-          node molde/gerar.mjs "${lista[@]}" 2>&1 | tee "$RUNNER_TEMP/geracao.txt"
+          saida=0
+          node molde/gerar.mjs "${lista[@]}" 2>&1 | tee "$RUNNER_TEMP/geracao.txt" || saida=$?
+          if [[ -f "$RUNNER_TEMP/material/resultado.json" ]]; then echo "VIDEO=sim" >> "$GITHUB_ENV"; fi
+          if [[ "$saida" == 3 ]]; then echo "TIPO=conteudo" >> "$GITHUB_ENV"; fi
+          exit "$saida"
 
       - name: Mostrar o resultado
         if: ${{ !cancelled() }}
@@ -111,16 +123,20 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Também guarda o vídeo que saiu com aviso, para dar para olhar. Só o vídeo e a conferência: nunca os textos, a voz ou a foto.
-      - name: Guardar o vídeo por 1 dia
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: video
-          path: |
-            ${{ runner.temp }}/material/video.mp4
-            ${{ runner.temp }}/material/video-final.mp4
-            ${{ runner.temp }}/material/resultado.json
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: warn
+      # Também guarda o vídeo que saiu com aviso, para dar para olhar.
+      - name: Guardar o vídeo no rascunho
+        if: ${{ !cancelled() && env.VIDEO == 'sim' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs video "$RUNNER_TEMP/material"
+
+      - name: Guardar as cenas prontas no rascunho
+        if: ${{ failure() && env.PRONTAS != '' && env.TIPO != 'conteudo' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs cenas "$PRONTAS"
+
+      # O comando do computador procura este passo pelo nome: se ele rodou, a geração não é repetida.
+      - name: Erro de conteúdo
+        if: ${{ failure() && env.TIPO == 'conteudo' }}
+        run: echo "::error::O conteúdo precisa de correção. Repetir não resolve."

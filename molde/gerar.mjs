@@ -3,6 +3,7 @@
 // --checar: só lê e confere a configuração, sem abrir o navegador nem gerar nada.
 // No GitHub (registros públicos), as frases dos vídeos não aparecem nas mensagens.
 // Funciona no Windows (Edge) e no Linux do GitHub Actions (Chrome). Prioridade baixa, limite de memória e espera por outra geração: só no Windows.
+// Saída: 0 = certo; 1 = falha da máquina, dá para repetir; 3 = erro do conteúdo (CONFERIR, erro na tela, vídeo com defeito), repetir não resolve.
 // Gera cena por cena (só as que mudaram) e junta com a voz. --telas: só uma foto de cada cena completa.
 import {spawn,execFileSync} from 'node:child_process';import {once} from 'node:events';import {createHash} from 'node:crypto';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {pathToFileURL} from 'node:url';import {verificar} from './verificar.mjs';
@@ -54,7 +55,7 @@ try{
   ws.onclose=()=>{for(const[,b]of fila.values())b(Error('o navegador fechou'));fila.clear()};
   ws.onmessage=m=>{const r=JSON.parse(m.data);if(r.id){const[a,b]=fila.get(r.id);fila.delete(r.id);r.error?b(Error(r.error.message)):a(r.result)}else eventos.get(r.method)?.()};
   const cmd=(method,params={})=>new Promise((a,b)=>{fila.set(++n,[a,b]);ws.send(JSON.stringify({id:n,method,params}))});
-  const js=async expression=>{const r=await cmd('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??'erro na tela');return r.result.value};
+  const js=async expression=>{const r=await cmd('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Object.assign(Error(r.exceptionDetails.exception?.description??'erro na tela'),{conteudo:true});return r.result.value};
   const fotografa=async f=>fs.writeFileSync(f,Buffer.from((await cmd('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})).data,'base64'));
   await cmd('Page.enable');await cmd('Emulation.setDeviceMetricsOverride',{width:1080,height:1920,deviceScaleFactor:LARG/1080,mobile:false});
   const pronto=new Promise(r=>eventos.set('Page.loadEventFired',r));await cmd('Page.navigate',{url:pathToFileURL(path.join(aqui,'molde.html')).href});await pronto;
@@ -81,7 +82,7 @@ try{
   // voz inteira, sem cortes: só volume, com um limite para os picos não distorcerem
   await ff(['-f','concat','-safe',0,'-i',lista,'-i',voz,'-map','0:v','-map','1:a','-c:v','copy','-af',`volume=${P.volume_db}dB,alimiter=limit=0.8:attack=5:release=60:level=0:latency=1${trecho?`,atrim=start=${usar[0].q0/FPS}:end=${usar.at(-1).q1/FPS},asetpts=PTS-STARTPTS`:''}`,'-c:a','aac','-b:a','192k','-ar',48000,'-threads',LINHAS,'-movflags','+faststart',parte]);
   // só vira o vídeo pronto se tiver som e a duração certa
-  const vf=verificar(parte,(usar.at(-1).q1-usar[0].q0)/FPS);if(vf.erros.length)throw Error('vídeo com defeito: '+vf.erros.join('; '));console.log('Conferido: '+vf.resumo);
+  const vf=verificar(parte,(usar.at(-1).q1-usar[0].q0)/FPS);if(vf.erros.length)throw Object.assign(Error('vídeo com defeito: '+vf.erros.join('; ')),{conteudo:true});console.log('Conferido: '+vf.resumo);
   fs.renameSync(parte,saida);if(NUVEM)fs.writeFileSync(path.join(path.dirname(saida),'resultado.json'),JSON.stringify({video:path.basename(saida),segundos:(usar.at(-1).q1-usar[0].q0)/FPS,sha256:createHash('sha256').update(fs.readFileSync(saida)).digest('hex')}));
   console.log(`Pronto: ${saida} (juntar: ${seg(t)} s)`)}
 }catch(x){erro=x;console.log(semFrase('ERRO: '+x.message))}
@@ -89,4 +90,4 @@ finally{clearInterval(vigia);if(edge&&edge.exitCode===null){edge.kill();await Pr
  if(perfil){for(let i=0;i<20&&fs.existsSync(perfil);i++){try{fs.rmSync(perfil,{recursive:true,force:true})}catch{}await espera(300)}if(fs.existsSync(perfil))console.log('Sobrou uma pasta temporária: '+perfil)}}
 for(const p of new Set(probl))console.log(semFrase('CONFERIR: '+p));
 console.log(`Tempo total ${seg(inicio)} s; memória livre: ${Math.round(antes)} MB antes, ${Math.round(minimo)} MB no pior momento`);
-process.exit(erro||probl.length?1:0);
+process.exit(probl.length||erro?.conteudo?3:erro?1:0);

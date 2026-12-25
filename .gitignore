@@ -1,0 +1,22 @@
+# Repositório PÚBLICO: tudo fica de fora, e cada arquivo que sobe é liberado aqui, um por um.
+# Textos, configuração, voz, foto, vídeos e documentos nunca entram.
+/*
+!/.gitignore
+
+!/.github/
+/.github/*
+!/.github/README.md
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/gerar-video.yml
+
+!/molde/
+/molde/*
+!/molde/gerar.mjs
+!/molde/verificar.mjs
+!/molde/pacote.mjs
+!/molde/molde.html
+!/molde/letra/
+/molde/letra/*
+!/molde/letra/Montserrat-wght.ttf
+!/molde/letra/OFL.txt

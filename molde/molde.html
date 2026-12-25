@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8">
+<style>
+/* Visual do guia do Editor. Posições em pixels, tela 1080x1920. */
+@font-face{font-family:Montserrat;src:url("letra/Montserrat-wght.ttf");font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Montserrat,"Segoe UI",sans-serif;color:#e4f1ea;
+background:radial-gradient(1100px 1300px at 50% 40%,#17302c,#0f1a1e 62%,#0a1115)}
+.box{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.18}
+.box span{white-space:nowrap;line-height:1.18}
+.card{background:#13262a;border:3px solid #24463f;border-radius:36px;gap:.1em}
+.esq{align-items:flex-start;text-align:left}.dir{align-items:flex-end}
+.quebra p{max-width:100%;text-wrap:balance}
+.pergunta{background:#17302c;border:4px solid #3fae83;border-radius:32px}
+.legenda{background:#05090be6;border-radius:24px;padding:0 24px;font-weight:700;color:#fff}
+.legenda p{line-height:1.25;text-wrap:balance}
+.item{position:absolute;left:70px;width:800px;height:150px;background:#13262a;border:3px solid #24463f;border-radius:28px}
+.item i{position:absolute;left:24px;top:36px;width:72px;height:72px;border-radius:36px;background:#3fae83;color:#0a1115;font:800 40px/72px Montserrat;text-align:center}
+.janela{position:absolute;overflow:hidden;border-radius:36px;border:3px solid #24463f;box-sizing:content-box;margin:-3px 0 0 -3px}
+.janela img{position:absolute;max-width:none}
+.barra{position:absolute;transform-origin:bottom}
+.traco{width:180px;height:8px;border-radius:4px;background:#3fae83;margin:.45em 0}
+b{color:#3fae83}em{color:#a9e2c0;font-style:normal}
+</style><body>
+<div class="janela" id="janela"><img id="foto"></div><div id="cabeca" style="position:absolute"></div>
+<div id="fixa"></div><div id="cena"></div>
+<div class="box legenda" id="legenda" style="left:170px;top:1115px;width:700px;height:170px;font-size:48px"><p></p></div>
+<script>
+const $=i=>document.getElementById(i),e=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=s=>parseFloat(s.replaceAll('.','').replace(',','.'));
+// ev = nome da entrada: a hora fica na configuração
+const ev=n=>n?` data-ev="${n}"`:'';
+const box=(x,y,w,h,c,cls='',fs=100,n='')=>`<div class="box ${cls}"${ev(n)} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${fs}px">${c}</div>`;
+const linha=(t,em,cor='#e4f1ea',peso=700,n='')=>`<span${ev(n)} style="font-size:${em}em;color:${cor};font-weight:${peso}">${e(t)}</span>`;
+const barra=(x,y,w,h,r,cor,n,atraso=0)=>`<div class="barra"${ev(n)} data-atraso="${atraso}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px ${r}px 0 0;background:${cor}"></div>`;
+const pequeno=(t,y,h=66)=>box(70,y,800,h,[t].flat().map(l=>linha(l,1,'#c3d6cf',600)).join(''),'',38,'pequeno');
+const PECAS={
+ abertura:()=>'',
+ cartao:c=>box(70,520,800,460,linha(c.titulo,.84)+linha(c.antes,.66,'#c3d6cf',600)+linha(c.numero,1.7,'#a9e2c0',800,'numero'),'card')+pequeno(c.pequeno,990,100),
+ definicao:c=>c.itens.map(([t,x],i)=>box(70,520+i*293,800,270,linha(t,1,'#a9e2c0',800)+linha(x,.5,undefined,700,'texto'+(i+1)),'card',112,'cartao'+(i+1))).join(''),
+ conta:c=>box(70,515,800,80,linha(c.titulo,1,'#a9e2c0',800),'',58)+box(70,610,800,405,'','card')
+  +(c.antes_da_conta?box(...c.antes_da_conta.area,linha(c.antes_da_conta.texto,1,'#e4f1ea',800),'',66,'antes'):'')
+  +box(90,620,760,120,linha(c.bruto,1.06),'',100,'bruto')+box(90,738,760,100,linha(c.menos,.62,'#c3d6cf',600),'',100,'menos')
+  +`<div data-ev="total" style="position:absolute;left:150px;top:852px;width:640px;height:6px;border-radius:3px;background:#3fae83"></div>`
+  +box(90,865,760,140,linha(c.total,1.3,'#a9e2c0',800),'',100,'total')+pequeno(c.pequeno,1023),
+ barras(c){const base=1005,alt=c.linha?270:360,teto=Math.max(...c.barras.map(b=>num(b.valor)));let s=box(70,520,800,565,'','card');
+  c.barras.forEach((b,i)=>{const x=[170,530][i],h=Math.round(alt*num(b.valor)/teto),n='barra'+(i+1);
+   s+=barra(x,base-h,240,h,16,['#3fae83','#a9e2c0'][i],n)+box(x-60,base-h-80,360,74,linha(b.mostra??b.valor,1,'#e4f1ea',800),'',66,n)+box(x-60,base+8,360,62,linha(b.nome,1),'',40)});
+  if(c.linha){const y=base-Math.round(alt*num(c.linha.valor)/teto),[a,b]=c.linha.rotulo;
+   s+=`<svg data-ev="linha" style="position:absolute;left:0;top:0" width="1080" height="1920"><path d="M96 ${y}H844" stroke="#0a1115" stroke-width="20" stroke-dasharray="34 6"/><path d="M100 ${y}H840" stroke="#f2d488" stroke-width="10" stroke-dasharray="26 14"/></svg>`
+    +box(90,535,760,112,linha(a,.72,'#f2d488',600)+linha(b,1,'#f2d488',800),'',54,'linha')}
+  return s},
+ // o que vem depois do " (" entra separado (entrada numero1, numero2...)
+ lista:c=>(c.titulo?box(70,505,800,80,linha(c.titulo,1,'#a9e2c0',800),'',46):'')+c.itens.map((t,i)=>{const y=600+i*180,n=i+1,k=t.indexOf(' ('),a=k<0?t:t.slice(0,k),b=k<0?'':t.slice(k);
+  return `<div data-ev="item${n}"><div class="item" style="top:${y}px"><i>${n}</i></div>`+box(190,y+18,660,114,`<span>${e(a)}${b?`<span data-ev="numero${n}">${e(b)}</span>`:''}</span>`,'esq',42).replace('<span>','<span style="font-weight:700">')+'</div>'}).join('')+pequeno(c.pequeno,975),
+ iof(c){const base=985,alt=265,p=740/c.alturas.length;let s=box(70,520,800,565,'','card')+box(90,532,760,80,linha(c.titulo,1,'#a9e2c0',800),'',64)+box(100,625,740,66,linha(c.inicio,1),'esq',46,'inicio');
+  c.alturas.forEach((v,i)=>{const h=v?Math.max(Math.round(alt*v/100),5):0;s+=barra(+(100+i*p).toFixed(1),base-h,+(p-7).toFixed(1),h,5,i?'#3fae83':'#a9e2c0','grafico',i*.02)});
+  return s+box(100,998,740,76,linha(c.fim,1,'#a9e2c0',800),'dir',56,'fim')},
+ frase:c=>box(70,310,800,390,`<p style="font-size:.8em;line-height:1.25;font-weight:500">${e(c.linhas[0])}</p><div class="traco" data-ev="linha2"></div><p data-ev="linha2" style="font-size:.92em;line-height:1.25;color:#a9e2c0;font-weight:800">${e(c.linhas[1])}</p>`,'quebra',72),
+ final:c=>box(70,310,800,190,`<span style="font-weight:700;letter-spacing:-.02em"><b>${e(c.marca[0])}</b> <em>${e(c.marca[1])}</em></span>`,'',130)};
+
+let C,EV,falhas,menores=[];
+const estoura=b=>b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1||[...b.children].some(c=>c.getBoundingClientRect().width>b.clientWidth-(b.classList.contains('card')?70:0)+1);
+function ajusta(raiz){for(const b of raiz.querySelectorAll('.box')){if(!b.children.length)continue;const f0=parseFloat(b.style.fontSize);let f=f0;
+ while(estoura(b)&&f>20)b.style.fontSize=(f-=2)+'px';if(f<f0)menores.push(`«${b.textContent}» de ${f0} para ${f}px`);if(f<f0*.75)falhas.push(`«${b.textContent}» encolheu de ${f0} para ${f}px`)}}
+// Uma vez por geração: letra, foto e pergunta. Ficam na tela de uma cena para a outra.
+async function iniciar(d){falhas=[];window.R=d.rosto;$('foto').src=d.foto;
+ await Promise.all([500,600,700,800].map(p=>document.fonts.load(p+' 40px Montserrat','ãçé−→R$0')));await document.fonts.ready;
+ try{await $('foto').decode()}catch{falhas.push('a foto não carregou')}
+ if(![...document.fonts].some(f=>f.status==='loaded'))falhas.push('a Montserrat não carregou');
+ $('fixa').innerHTML=box(70,310,800,180,d.pergunta.map((t,i)=>linha(t,1,['#e4f1ea','#a9e2c0'][i])).join(''),'pergunta',56);ajusta($('fixa'));return falhas}
+// Monta a cena e confere tudo com a tela completa. Devolve problemas e os textos que aparecem.
+function preparar(c,entradas){C=c;falhas=[];
+ const j=c.janela,[rx,ry,rw]=j.recorte,s=j.largura/rw,[fx,fy,fw,fh]=R,px=(el,o)=>{for(const k in o)el.style[k]=o[k]+'px'};
+ px($('janela'),{left:j.x,top:j.y,width:j.largura,height:j.altura});
+ px($('foto'),{left:-rx*s,top:-ry*s,width:$('foto').naturalWidth*s,height:$('foto').naturalHeight*s});
+ px($('cabeca'),{left:j.x+(fx-rx)*s,top:j.y+(fy-ry)*s,width:fw*s,height:fh*s});
+ $('fixa').style.display=c.sem_pergunta?'none':'';$('cena').innerHTML=PECAS[c.tipo](c);ajusta($('cena'));
+ EV=[...$('cena').querySelectorAll('[data-ev]')].map(el=>({el,t:entradas[el.dataset.ev],atraso:+el.dataset.atraso||0,barra:el.classList.contains('barra')}));
+ for(const n in entradas){if(!EV.some(x=>x.el.dataset.ev===n))falhas.push('entrada que não existe nesta cena: '+n);
+  if(entradas[n]<c.de||entradas[n]>=c.ate)falhas.push('entrada fora do tempo da cena: '+n)}
+ const A=c.antes_da_conta;for(const x of EV)if(A&&x.el.dataset.ev==='antes'){x.t=x.t??A.inicio;x.sai=A.fim;x.cheio=x.t<=c.de}
+ EV=EV.filter(x=>x.t!==undefined);
+ const L=$('legenda'),p=L.firstElementChild;L.style.visibility='';
+ for(const b of c.legenda){p.textContent=b.texto;if(estoura(L)||p.offsetHeight>2*60+1)falhas.push(`legenda não cabe em 2 linhas: «${b.texto}»`);conferir()}
+ return{falhas:[...new Set(falhas)],textos:[c.sem_pergunta?'':$('fixa').innerText,$('cena').innerText],menores:menores.splice(0)}}
+function conferir(){const H=$('cabeca').getBoundingClientRect(),ve=s=>[...document.querySelectorAll(s)].filter(x=>x.offsetParent||x.getClientRects().length);
+ for(const el of ve('.box span,.box p,.item i')){const q=el.getBoundingClientRect(),t=el.textContent;
+  if(q.left<70||q.right>870||q.top<310||q.bottom>1630)falhas.push(`fora da área segura: «${t}»`);
+  if(q.bottom>1115&&q.top<1540&&q.left<170)falhas.push(`entre y 1115 e 1540 começa antes de x 170: «${t}»`)}
+ for(const el of ve('.card,.pergunta,.legenda,.item,.box span,.box p')){const q=el.getBoundingClientRect();
+  if(q.left<H.right&&q.right>H.left&&q.top<H.bottom&&q.bottom>H.top)falhas.push(`cobre o rosto: «${el.textContent}»`)}
+ if(H.top<310||H.bottom>1630)falhas.push('rosto fora da área segura')}
+// Desenha o instante t (segundos do áudio). Assinatura igual = quadro igual.
+function desenhar(t){let s='';t=Math.max(t,C.de); // o 1º quadro pode cair um pouco antes da hora da cena
+ for(const x of EV){const p=Math.min(1,Math.max(0,(t-x.t-x.atraso)/(x.barra?.5:.3)+1e-6)),k=p>.999?1:1-(1-p)**3;s+=k.toFixed(3)+'|';
+  if(x.sai!==undefined){const o=t>=x.sai-1e-6?0:x.cheio?1:k;s+=o+'|';x.el.style.opacity=o;continue}
+  if(x.barra)x.el.style.transform=k<1?`scaleY(${k})`:'';else{x.el.style.opacity=k;x.el.style.transform=k<1?`translateY(${(1-k)*16}px)`:''}}
+ // a legenda fica até a próxima; some só se a pausa passar de 1 segundo
+ let i=C.legenda.findLastIndex(b=>t>=b.inicio-1e-6);const b=C.legenda[i],prox=C.legenda[i+1]?.inicio??C.ate;
+ const some=!b||(prox-b.fim>1&&t>b.fim+.3);$('legenda').style.visibility=some?'hidden':'';if(b)$('legenda').firstElementChild.textContent=b.texto;
+ return s+(some?'':i)}
+</script></body></html>

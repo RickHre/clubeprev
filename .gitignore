@@ -9,6 +9,7 @@
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/gerar-video.yml
+!/.github/workflows/gerar-longo.yml
 
 !/molde/
 /molde/*
@@ -17,6 +18,10 @@
 !/molde/pacote.mjs
 !/molde/github.mjs
 !/molde/molde.html
+!/molde/longo.mjs
+!/molde/longo.html
+!/molde/fala.mjs
+!/molde/motor.mjs
 !/molde/letra/
 /molde/letra/*
 !/molde/letra/Montserrat-wght.ttf

@@ -1,0 +1,209 @@
+# Gera o vídeo longo (inteiro, partes e shorts) só quando alguém com acesso pede, pelo comando do computador.
+# 4 tarefas geram as cenas ao mesmo tempo; a última junta e guarda cada vídeo.
+# Repositório público: os registros podem ser vistos por outras pessoas. Textos, gravações, foto, cenas e vídeos ficam
+# em um release em rascunho, que só quem pode alterar o repositório enxerga. O comando do computador apaga tudo no fim.
+# Se a máquina ou a rede falhar, "Re-run" repete esta mesma geração e aproveita as cenas já guardadas de cada tarefa.
+name: Gerar vídeo longo
+run-name: Geração ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Número do rascunho
+        type: string
+        required: true
+      tag:
+        description: Código do rascunho
+        type: string
+        required: true
+      sha256:
+        description: Conferência do pacote
+        type: string
+        required: true
+      qualidade:
+        description: Qualidade
+        type: choice
+        options: [rascunho, final]
+        default: rascunho
+      saidas:
+        description: "O que gerar (ex.: inteiro partes shorts)"
+        type: string
+        required: true
+      cenas:
+        description: "Só um trecho (ex.: 2.6-2.13). Vazio = tudo"
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+# uma geração por vez, curta ou longa; a seguinte espera
+concurrency:
+  group: gerar-video
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # As escolhas chegam por variável de ambiente e só passam se tiverem o formato esperado.
+  conferir:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.pedido.outputs.release }}
+      tag: ${{ steps.pedido.outputs.tag }}
+      sha: ${{ steps.pedido.outputs.sha }}
+      opcoes: ${{ steps.pedido.outputs.opcoes }}
+      prontas: ${{ steps.pedido.outputs.prontas }}
+    steps:
+      - name: Conferir o pedido
+        id: pedido
+        env:
+          RELEASE: ${{ inputs.release }}
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha256 }}
+          QUALIDADE: ${{ inputs.qualidade }}
+          SAIDAS: ${{ inputs.saidas }}
+          CENAS: ${{ inputs.cenas }}
+        run: |
+          erro() { echo "::error::$1"; echo "TIPO=conteudo" >> "$GITHUB_ENV"; exit 1; }
+          [[ "$RELEASE" =~ ^[0-9]{1,20}$ ]] || erro "Número do rascunho inválido"
+          [[ "$TAG" =~ ^material-[0-9a-f]{12}$ ]] || erro "Código do rascunho inválido"
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || erro "Conferência do pacote inválida"
+          [[ "$QUALIDADE" == rascunho || "$QUALIDADE" == final ]] || erro "Qualidade inválida"
+          [[ "$SAIDAS" =~ ^[a-z][a-z0-9-]{0,50}( [a-z][a-z0-9-]{0,50}){0,19}$ ]] || erro "Saídas inválidas: use nomes separados por um espaço"
+          [[ "$CENAS" =~ ^([0-9]\.[0-9]{1,2}(-[0-9]\.[0-9]{1,2})?)?$ ]] || erro "Trecho inválido: use, por exemplo, 2.6-2.13"
+          opcoes="$SAIDAS"
+          prontas="trabalho/longo-leve"
+          if [[ -n "$CENAS" ]]; then opcoes+=" --cenas=$CENAS"; fi
+          if [[ "$QUALIDADE" == final ]]; then opcoes+=" --final"; prontas="trabalho/longo-final"; fi
+          { echo "release=$RELEASE"; echo "tag=$TAG"; echo "sha=$SHA"; echo "opcoes=$opcoes"; echo "prontas=$prontas"; } >> "$GITHUB_OUTPUT"
+
+      - name: Erro de conteúdo
+        if: ${{ failure() && env.TIPO == 'conteudo' }}
+        run: echo "::error::O conteúdo precisa de correção. Repetir não resolve."
+
+  cenas:
+    needs: conferir
+    runs-on: ubuntu-26.04 # já tem Chrome, Node 24 e gh
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # a falha de uma tarefa não joga fora o trabalho das outras
+      matrix:
+        tarefa: [1, 2, 3, 4]
+    # O GitHub só mostra rascunhos a quem pode escrever. O token vai apenas para os passos que baixam e guardam.
+    permissions:
+      contents: write
+    env:
+      REPOSITORIO: ${{ github.repository }}
+      TENTATIVA: ${{ github.run_attempt }}
+      RELEASE: ${{ needs.conferir.outputs.release }}
+      TAG: ${{ needs.conferir.outputs.tag }}
+      SHA: ${{ needs.conferir.outputs.sha }}
+      OPCOES: ${{ needs.conferir.outputs.opcoes }}
+      PRONTAS: ${{ needs.conferir.outputs.prontas }}
+      TAREFA: ${{ matrix.tarefa }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar e abrir o pacote
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs abrir-longo "$RUNNER_TEMP/material" "$RUNNER_TEMP/material/$PRONTAS" "$TAREFA"
+
+      - name: Instalar o ffmpeg
+        timeout-minutes: 15
+        run: |
+          for pausa in 10 30 60 0; do
+            if sudo timeout 180 apt-get -o Acquire::Retries=3 update -qq &&
+               sudo timeout 180 apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg; then break; fi
+            if [[ "$pausa" == 0 ]]; then echo "::error::Não consegui instalar o ffmpeg"; exit 1; fi
+            echo "Falhou. Nova tentativa em $pausa s."; sleep "$pausa"
+          done
+          ffmpeg -version | head -n 1
+          google-chrome --version
+          node --version
+
+      # Saída 3 = erro do conteúdo: repetir não resolve. Outra = falha da máquina.
+      - name: Gerar as cenas
+        timeout-minutes: 45
+        run: |
+          read -ra lista <<< "$OPCOES"
+          saida=0
+          node molde/longo.mjs "$RUNNER_TEMP/material/config.json" "${lista[@]}" --grupo="$TAREFA/4" || saida=$?
+          if [[ "$saida" == 3 ]]; then echo "TIPO=conteudo" >> "$GITHUB_ENV"; fi
+          exit "$saida"
+
+      - name: Guardar as cenas no rascunho
+        if: ${{ !cancelled() && env.TIPO != 'conteudo' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs cenas-longo "$RUNNER_TEMP/material/$PRONTAS" "$TAREFA"
+
+      # O comando do computador procura este passo pelo nome: se ele rodou, a geração não é repetida.
+      - name: Erro de conteúdo
+        if: ${{ failure() && env.TIPO == 'conteudo' }}
+        run: echo "::error::O conteúdo precisa de correção. Repetir não resolve."
+
+  juntar:
+    needs: [conferir, cenas]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      REPOSITORIO: ${{ github.repository }}
+      TENTATIVA: ${{ github.run_attempt }}
+      RELEASE: ${{ needs.conferir.outputs.release }}
+      TAG: ${{ needs.conferir.outputs.tag }}
+      SHA: ${{ needs.conferir.outputs.sha }}
+      OPCOES: ${{ needs.conferir.outputs.opcoes }}
+      PRONTAS: ${{ needs.conferir.outputs.prontas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar e abrir o pacote
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs abrir-longo "$RUNNER_TEMP/material" "$RUNNER_TEMP/material/$PRONTAS"
+
+      - name: Instalar o ffmpeg
+        timeout-minutes: 15
+        run: |
+          for pausa in 10 30 60 0; do
+            if sudo timeout 180 apt-get -o Acquire::Retries=3 update -qq &&
+               sudo timeout 180 apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg; then break; fi
+            if [[ "$pausa" == 0 ]]; then echo "::error::Não consegui instalar o ffmpeg"; exit 1; fi
+            echo "Falhou. Nova tentativa em $pausa s."; sleep "$pausa"
+          done
+          ffmpeg -version | head -n 1
+          google-chrome --version
+          node --version
+
+      # Se faltar alguma cena, ela é gerada aqui mesmo.
+      - name: Juntar e conferir
+        timeout-minutes: 45
+        run: |
+          read -ra lista <<< "$OPCOES"
+          saida=0
+          node molde/longo.mjs "$RUNNER_TEMP/material/config.json" "${lista[@]}" || saida=$?
+          if [[ "$saida" == 3 ]]; then echo "TIPO=conteudo" >> "$GITHUB_ENV"; fi
+          exit "$saida"
+
+      # Também guarda os vídeos que saíram com aviso, para dar para olhar.
+      - name: Guardar os vídeos no rascunho
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs videos "$RUNNER_TEMP/material"
+
+      - name: Erro de conteúdo
+        if: ${{ failure() && env.TIPO == 'conteudo' }}
+        run: echo "::error::O conteúdo precisa de correção. Repetir não resolve."

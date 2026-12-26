@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8">
+<style>
+/* Vídeo longo, deitado (1920x1080) e em pé (1080x1920). Cores e letra do guia do Editor. Tudo dentro de #texto é medido em "em": o programa escolhe a maior letra que cabe. */
+@font-face{font-family:Montserrat;src:url("letra/Montserrat-wght.ttf");font-weight:100 900}
+:root{--texto:#e4f1ea;--fraco:#c3d6cf;--verde:#3fae83;--claro:#a9e2c0;--cartao:#13262a;--borda:#24463f;--caixa:#17302c;--ouro:#f2d488;--fundo:#0a1115}
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;position:relative;font:600 40px/1.2 Montserrat,"Segoe UI",sans-serif;color:var(--texto)}
+.deitado{width:1920px;height:1080px;background:radial-gradient(1500px 1000px at 50% 40%,#17302c,#0f1a1e 62%,#0a1115)}
+.em_pe{width:1080px;height:1920px;background:radial-gradient(1100px 1300px at 50% 40%,#17302c,#0f1a1e 62%,#0a1115)}
+#topo{position:absolute;left:100px;top:312px;width:840px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:44px;line-height:1.14;text-wrap:balance}
+#topo i{font:800 30px/44px Montserrat;background:var(--verde);color:var(--fundo);border-radius:22px;padding:0 24px;margin-bottom:8px}
+#topo.pergunta{left:145px;width:750px;background:var(--caixa);border:4px solid var(--verde);border-radius:32px;font-size:50px;padding:0 24px}
+.deitado #topo{display:none}
+#legenda{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#fff;line-height:1.22;text-wrap:balance}
+#legenda span{background:#05090be6;border-radius:20px;padding:12px 28px}
+.deitado #legenda{left:260px;top:893px;width:1400px;height:130px;font-size:44px}.em_pe #legenda{left:170px;top:1435px;width:700px;height:170px;font-size:44px}
+#cena{position:absolute;display:flex;gap:50px;align-items:stretch}
+.deitado #cena{left:110px;top:60px;width:1700px;height:810px}.em_pe #cena{left:170px;top:490px;width:700px;height:920px;flex-direction:column;gap:24px}
+.deitado #cena.semlegenda{height:960px}
+.deitado #cena.baixo{flex-direction:column;align-items:center;gap:26px}
+.janela{position:relative;overflow:hidden;border-radius:36px;outline:3px solid var(--borda);flex:none}
+.janela img{position:absolute;max-width:none}
+.em_pe .rosto .ic{width:1.3em;height:1.3em}
+.deitado .janela{width:680px;height:810px}.deitado .perto .janela{width:780px;order:2}.deitado .baixo .janela{width:540px;height:610px;order:0}
+.em_pe .janela{width:540px;height:600px;align-self:center}.em_pe .p-lista .janela{width:440px;height:480px}
+#texto{flex:1;min-width:0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#dentro{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;text-align:center}
+.lado #dentro{align-items:flex-start;text-align:left}.em_pe .rosto #dentro{gap:.3em}
+h1{font-size:1.25em;font-weight:800;line-height:1.12;text-wrap:balance}
+p,.item span,.card span{text-wrap:balance}
+.nq{white-space:nowrap}
+.pequeno{font-size:max(.62em,30px);font-weight:600;color:var(--fraco);line-height:1.3}
+.etiqueta{font-size:max(.6em,30px);font-weight:800;background:#f2d48822;color:var(--ouro);border:2px solid #f2d48888;border-radius:2em;padding:.25em 1em}
+.card{background:var(--cartao);border:3px solid var(--borda);border-radius:.7em;padding:.7em .9em}
+.gr{font-weight:800}.cl{color:var(--claro)}.fr{color:var(--fraco)}
+mark{background:linear-gradient(var(--verde),var(--verde)) no-repeat 0 100%/0% .1em;color:var(--claro);padding-bottom:.06em;-webkit-box-decoration-break:clone}
+.itens{display:flex;flex-direction:column;gap:.4em;width:100%}
+.item{display:flex;align-items:center;gap:.6em;text-align:left;background:var(--cartao);border:3px solid var(--borda);border-radius:.65em;padding:.5em .7em;font-weight:700}
+.item>i{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--verde);color:var(--fundo);font:800 1em/1.6em Montserrat;text-align:center}
+.item>i.ponto{width:.6em;height:.6em}
+svg.ic{width:2.2em;height:2.2em;stroke:var(--claro);fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;width:100%}.em_pe .grade{grid-template-columns:1fr 1fr}
+.grade .card{display:flex;flex-direction:column;align-items:center;gap:.25em;font-weight:700}
+.fila{display:flex;gap:.7em;width:100%;align-items:stretch;justify-content:center}.em_pe .fila{flex-direction:column}
+.fila>*{flex:1;min-width:0}
+.col{text-align:left;display:flex;flex-direction:column;gap:.35em}.col b{font-size:1.15em;font-weight:800;color:var(--claro)}
+.pontos{display:flex;gap:.4em}.pontos i{width:.5em;height:.5em;border-radius:50%;background:var(--borda)}.pontos i.on{background:var(--verde);width:1.3em;border-radius:.3em}
+/* manchete: papel claro, com marca que corre */
+.papel{position:relative;background:#f4f7f5;color:#12201d;border-radius:.5em;width:100%;text-align:left;overflow:hidden}.vista{overflow:hidden;position:relative;--b:.7em;mask-image:linear-gradient(90deg,#0000,#000 var(--b),#000 calc(100% - var(--b)),#0000),linear-gradient(#0000,#000 var(--b),#000 calc(100% - var(--b)),#0000);mask-composite:intersect}
+.papel .veic{font-size:max(.62em,30px);font-weight:800;color:#25705a;letter-spacing:.02em;border-bottom:3px solid #cddbd4;padding:1.1em 1.5em .7em;display:flex;justify-content:space-between}
+.papel q{quotes:none;display:block;padding:1em .9em;transform-origin:0 0;font-weight:800;font-size:1.35em;line-height:1.28}.em_pe .papel q{font-size:1.25em;padding-right:20%}.papel mark{color:#12201d;background:linear-gradient(#8fdcb4,#8fdcb4) no-repeat 0 60%/0% 92%;padding:0 .08em}
+/* tabela */
+.tab{display:grid;gap:.22em .3em;width:100%}.tab>*{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:.4em;padding:.42em .3em;min-width:0}
+.tab .cab{font-weight:800;color:var(--claro);padding:.1em}.tab .cab small{font-size:max(.58em,28px);font-weight:600;color:var(--fraco)}
+.tab .rot{border:3px solid transparent;white-space:nowrap;font-weight:700;background:#0f1f22;color:var(--fraco)}.tab .cel{background:var(--cartao);font-weight:800;border:3px solid transparent}
+.tab .cel small{font-size:max(.55em,28px);font-weight:600;color:var(--fraco);line-height:1}.tab .on{border-color:var(--verde)}.tab .rot.on{background:var(--caixa);color:var(--texto);border:3px solid var(--verde)}
+.tab .espera{opacity:.7}.em_pe #cena.p-tabela{left:70px!important;width:800px!important}.em_pe .p-tabela #texto{align-items:flex-start;padding-top:16px}.em_pe .p-tabela .pequeno{margin-left:100px;width:700px}
+.em_pe .tab{gap:.24em .2em}.em_pe .tab>*{padding-block:.5em}.em_pe .tab .cab{padding:.1em 0;justify-content:flex-end;font-size:.82em}.em_pe .tab .rot{font-size:.8em}.em_pe .tab .cel{font-size:1.2em;padding-inline:.1em}.tab .cel.vazia *{visibility:hidden}
+.barras{display:flex;gap:1.6em;align-items:flex-end;justify-content:center;width:100%}.barras>div{display:flex;flex-direction:column;align-items:center;gap:.2em;width:7.5em;font-weight:700}
+.em_pe .barras{gap:.6em}.em_pe .barras>div{width:6.6em}
+.barra{width:4.2em;border-radius:.35em .35em 0 0;transform-origin:bottom}.barras .nome{font-size:.85em;height:2.5em;text-wrap:balance}.barras .val small{display:block;font-size:.55em;font-weight:600;color:var(--fraco);text-align:center}.barras .val{font-weight:800;font-size:1.15em}
+.blocos{display:flex;flex-direction:column-reverse;gap:.18em;width:6.5em}.blocos>div{position:relative;height:1.45em;border:3px solid var(--borda);background:#0f1f22;border-radius:.3em;overflow:hidden}
+.blocos u{position:absolute;inset:0;background:var(--verde);transform-origin:left}
+.par{display:flex;align-items:center;gap:1.4em;justify-content:center}.par>.itens{width:auto;align-items:flex-start;text-align:left}
+.reg{position:relative;width:100%;height:.5em;border-radius:.3em;background:linear-gradient(90deg,var(--borda),var(--claro));margin:.4em 0}
+.linhat{display:flex;align-items:center;width:100%;gap:.4em}.linhat .seta{flex:1;height:.14em;background:var(--verde);border-radius:.1em;transform-origin:left;min-width:1em}.linhat .card{flex:none;max-width:42%}
+.em_pe .linhat{flex-direction:column}.em_pe .linhat .seta{flex:none;width:.14em;height:1.6em;min-width:0;transform-origin:top}.em_pe .linhat .card{max-width:none;width:100%}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.16em;font-size:.72em;font-weight:700}.cal span{aspect-ratio:1.5;display:flex;align-items:center;justify-content:center;border-radius:.3em;background:#0f1f22;color:#6f8a82;position:relative}
+.cal span u{position:absolute;inset:0;border-radius:.3em;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--fundo);font-weight:800}
+.imp{display:flex;width:100%;height:3em;gap:.15em}.imp>div{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--fundo);border-radius:.3em;font-size:.85em;min-width:0}
+.em_pe .imp{flex-direction:column-reverse;height:11em}
+.esc{display:flex;align-items:flex-end;gap:.35em;width:100%}.esc>div{flex:1}.esc .deg{background:var(--verde);color:var(--fundo);border-radius:.35em .35em 0 0;font-weight:800;font-size:1.15em;display:flex;align-items:flex-start;justify-content:center;padding-top:.3em;transform-origin:bottom}
+.esc p{font-size:max(.62em,30px);padding-top:.4em;color:var(--fraco)}.em_pe .esc{flex-direction:column;align-items:stretch}.em_pe .esc>div{display:flex;align-items:center;gap:.6em}.em_pe .esc .deg{height:auto!important;border-radius:.3em;padding:.35em .5em;transform-origin:left;justify-content:flex-start}.em_pe .esc p{padding:0;font-size:.8em;white-space:nowrap}
+.iof{display:flex;align-items:flex-end;gap:.12em;width:100%;height:5em}.iof .barra{flex:1;width:auto;border-radius:.12em .12em 0 0}
+.traco{width:3em;height:.14em;border-radius:.1em;background:var(--verde)}
+.convite{font-size:max(.8em,36px);font-weight:800;background:var(--verde);color:var(--fundo);border-radius:.6em;padding:.45em .9em}
+.marcacp{font-weight:700;font-size:.8em}.marcacp b{color:var(--verde)}.marcacp em{color:var(--claro);font-style:normal}
+</style><body><div id="topo"></div><div id="cena"></div><div id="legenda"><span></span></div>
+<script>
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T=s=>e(s).replace(/\*([^*]+)\*/g,(_,m)=>`<mark${m.length<(FORMATO==='em_pe'?17:24)?' style="white-space:nowrap"':''}>${m}</mark>`),ev=(n,tipo='')=>` data-ev="${n}"${tipo?` data-tipo="${tipo}"`:''}`,lista=x=>x===undefined?[]:[x].flat();
+const P=(t,n,cls='')=>`<p class="${cls}"${n?ev(n):''}>${T(t)}</p>`;
+// "cerca de R$ 37": o "cerca de" fica pequeno, em cima do número
+const valor=t=>{const m=/^(cerca de) (.+)$/.exec(t);return m?`<small>${m[1]}</small><span class="nq">${T(m[2])}</span>`:`<span class="nq">${T(t)}</span>`};
+const IC={moradia:'M6 24 24 8l18 16M11 21v19h26V21M20 40V28h8v12',comida:'M14 6v12a5 5 0 0 0 10 0V6M19 6v36M34 42V6c-6 3-7 12-6 20h6',luz:'M18 36h12M20 42h8M24 6a13 13 0 0 0-8 23c2 2 2 4 2 7h12c0-3 0-5 2-7a13 13 0 0 0-8-23',agua:'M24 5c7 10 12 16 12 23a12 12 0 0 1-24 0c0-7 5-13 12-23M18 29a6 6 0 0 0 6 6',transporte:'M9 34V13q0-5 5-5h20q5 0 5 5v21zM9 24h30M15 34v6M33 34v6M15 29h2M31 29h2',remedio:'M19 7h10v12h12v10H29v12H19V29H7V19h12z',relogio:'M24 5a19 19 0 1 0 .1 0M24 13v12l8 5',cadeado:'M10 22h28v20H10zM16 22v-7a8 8 0 0 1 16 0v7M24 30v5',viagem:'M8 16h32v24H8zM18 16V9h12v7M8 26h32',roupa:'M17 7 6 14l4 8 5-3v23h18V19l5 3 4-8-11-7a7 7 0 0 1-14 0'};
+const ic=n=>{if(!IC[n]){falhas.push('ícone que não existe: '+n);return''}return`<svg class="ic" viewBox="0 0 48 48"><path d="${IC[n]}"/></svg>`};
+const PECAS={
+ texto:c=>(c.icone?`<div style="font-size:1.5em">${ic(c.icone)}</div>`:'')+lista(c.linhas).map((t,i)=>P(t,'linha'+(i+1),'gr'+(c.rosto?'':' frase'))).join(''),
+ lista:c=>`<div class="itens">${c.itens.map((t,i)=>`<div class="item"${ev('item'+(i+1))}><i class="${c.numerada===false?'ponto':''}">${c.numerada===false?'':i+1}</i><span>${T(t)}</span></div>`).join('')}</div>`,
+ icones:c=>`<div class="grade">${c.itens.map(([i,t],k)=>`<div class="card"${ev('item'+(k+1))}>${ic(i)}<span>${T(t)}</span></div>`).join('')}</div>`,
+ definicao:c=>c.itens.map(([t,x],i)=>`<div class="card" style="width:100%"${ev('item'+(i+1))}><p class="gr cl" style="font-size:1.5em">${T(t)}</p><p>${T(x)}</p></div>`).join('')+(c.depois?P(c.depois,'depois','gr'):''),
+ manchete:c=>`<div class="papel"${ev('papel','papel')}><div class="veic"><span>${e(c.veiculo)}</span><span>${e(c.data)}</span></div><div class="vista"><q>${T(c.texto).replace(/(<mark.*?<\/mark>)/g,'</span>$1<span class="resto">').replace(/^/,'<span class="resto">')+'</span>'}</q></div></div>`+(c.nota?lista(c.nota).map(t=>P(t,'nota','pequeno')).join(''):''),
+ cartao:c=>`<div class="card" style="width:100%;padding:1.1em"><div class="itens"><h1 class="cl">${T(c.titulo)}</h1>${c.itens.map((t,i)=>`<p${ev('item'+(i+1))} style="font-weight:700">${T(t)}</p>`).join('')}</div></div>`+(c.posicao?`<div class="pontos">${Array.from({length:c.posicao[1]},(_,i)=>`<i class="${i+1===c.posicao[0]?'on':''}"></i>`).join('')}</div>`:''),
+ cartoes:c=>`<div class="fila">${c.itens.map((t,i)=>`<div class="card gr" style="font-size:1.3em"${ev('item'+(i+1),'desliza')}>${T(t)}</div>`).join('')}</div>`,
+ colunas:c=>`<div class="fila">${c.colunas.map((k,i)=>`<div class="card col"${ev('coluna'+(i+1),'desliza')}><b>${T(k.titulo)}</b>${lista(k.itens).map(t=>`<p>${T(t)}</p>`).join('')}</div>`).join('')}</div>`,
+ conta:c=>`<div class="card itens" style="align-items:center;width:auto;min-width:70%;gap:.3em">${c.etapas.map((t,i)=>`<p class="gr" style="font-size:1.1em"${ev('etapa'+(i+1))}>${T(t)}</p>`).join('')}<div class="traco"${ev('total')} style="width:80%"></div><p class="gr cl" style="font-size:1.5em"${ev('total')}>${T(c.total)}</p></div>`,
+ dados:c=>`<div class="fila">${c.itens.map(([r,n],i)=>`<div class="card"${ev('item'+(i+1))}><p class="fr" style="font-size:.8em">${T(r)}</p><p class="gr cl" style="font-size:1.35em">${T(n)}</p></div>`).join('')}</div>`,
+ tabela(c){const t=TABELAS[c.tabela];if(!t){falhas.push('tabela que não existe: '+c.tabela);return''}const pr=c.prontas??0;let s=`<div class="tab" style="grid-template-columns:${FORMATO==='em_pe'?'.68fr':'.75fr'} ${t.colunas.map(()=>'1fr').join(' ')}"><div class="cab"></div>`;
+  s+=t.colunas.map((k,i)=>`<div class="cab"${ev('cab'+(i+1))}><span>${T(k)}</span><small>${T(t.sub?.[i]||' ')}</small></div>`).join('');
+  t.linhas.forEach((l,i)=>{const on=c.acende===i+1,ok=i<pr;s+=`<div class="rot${on?' on':ok?'':' espera'}"${ev('linha'+(i+1))}>${T(l[0])}</div>`+l.slice(1).map((v,k)=>`<div class="cel${on?' on':ok?'':' espera vazia'}"${ev('linha'+(i+1))}><div style="display:contents"${on?ev('coluna'+(k+1)):''}>${on?`<div${ev('coluna'+(k+1))} style="display:flex;flex-direction:column;align-items:center">${valor(v)}</div>`:valor(v)}</div></div>`).join('')});return s+'</div>'},
+ barras(c){const m=Math.max(...c.barras.map(b=>b.valor));return`<div class="barras">${c.barras.map((b,i)=>`<div>${b.mostra?`<span class="val"${ev('barra'+(i+1))}>${valor(b.mostra)}</span>`:''}<div class="barra"${ev('barra'+(i+1),'cresce')} style="height:${(7*b.valor/m).toFixed(2)}em;background:${['#3fae83','#a9e2c0'][i%2]}"></div><span class="nome">${T(b.nome)}</span></div>`).join('')}</div>`},
+ blocos:c=>`<div class="par"><div class="blocos">${Array.from({length:c.total},(_,i)=>`<div>${i<(c.prontos??0)?'<u></u>':i<c.cheios?`<u${ev('blocos',c.aos_poucos?'devagar':'enche')} data-atraso="${(i-(c.prontos??0))*.35}"></u>`:''}</div>`).join('')}</div><div class="itens">${['rotulo','ao_lado','resultado'].map(k=>c[k]?P(c[k],k,k==='resultado'?'gr cl':'gr'):'').join('')}</div></div>`,
+ regua:c=>`<div class="fila">${['esquerda','direita'].map(k=>`<div class="card"${ev(k)}><p>${T(c[k][0])}</p><p class="gr cl" style="font-size:1.2em">${T(c[k][1])}</p></div>`).join('')}</div><div class="reg"></div>`,
+ tempo:c=>`<div class="linhat">${c.pontos.map(([a,b],i)=>(i?`<div class="seta"${ev('ponto'+(i+1),FORMATO==='em_pe'?'cresceY':'cresceX')}></div>${c.icone&&i===1?ic(c.icone)+`<div class="seta"${ev('ponto2',FORMATO==='em_pe'?'cresceY':'cresceX')}></div>`:''}`:'')+`<div class="card"${ev('ponto'+(i+1))}><p class="gr cl">${T(a)}</p>${b?`<p>${T(b)}</p>`:''}</div>`).join('')}</div>`,
+ calendario(c){const[d1,d2,d3]=c.textos,dia=(n,k,cor,nm)=>`<span>${n}${k?`<u style="background:${cor}"${ev(nm)}>${n}</u>`:''}</span>`,mes=(a,b,f)=>`<div class="cal">${Array.from({length:b-a+1},(_,i)=>f(a+i)).join('')}</div>`;
+  return`<div class="fila"><div class="card col"><p class="gr">Mês 1</p>${mes(1,28,n=>dia(n,n===c.deposito||n===c.saque,n===c.saque?'#f2d488':'#a9e2c0',n===c.saque?'saque':'deposito'))}</div><div class="card col"><p class="gr">Mês 2</p>${mes(1,14,n=>dia(n,n===c.deposito,'#3fae83','rende'))}<p class="gr" style="color:#a9e2c0;font-size:.85em"${ev('deposito')}>Dia ${c.deposito}: ${T(d1)}</p><p class="gr" style="color:#f2d488;font-size:.85em"${ev('saque')}>Dia ${c.saque}: ${T(d2)}</p><p class="gr" style="color:#3fae83;font-size:.85em"${ev('rende')}>Dia ${c.deposito} seguinte: ${T(d3)}</p></div></div>`},
+ imposto:c=>`<div class="imp"><div style="flex:6;background:#24463f;color:#e4f1ea">${T(c.partes[0])}</div><div style="flex:2.6;background:#3fae83"${ev('rendimento')}>${T(c.partes[1])}</div><div style="flex:1.7;background:#f2d488"${ev('imposto')}>${T(c.partes[2])}</div></div>`,
+ escada:c=>`<div class="esc">${c.degraus.map(([v,q],i)=>`<div><div class="deg"${ev('degrau'+(i+1),FORMATO==='em_pe'?'cresceX':'cresce')} style="${FORMATO==='em_pe'?`width:${50-i*7}%`:`height:${5.4-i*1.05}em`}">${T(v)}</div><p${ev('degrau'+(i+1))}>${T(q)}</p></div>`).join('')}</div>`,
+ queda:c=>`<div class="card" style="width:100%"><p class="gr" style="text-align:left"${ev('inicio')}>${T(c.inicio)}</p><div class="iof">${c.alturas.map((v,i)=>`<div class="barra"${ev('grafico','cresce')} data-atraso="${i*.02}" style="height:${v}%;background:${i?'#3fae83':'#a9e2c0'}"></div>`).join('')}</div><p class="gr cl" style="text-align:right"${ev('fim')}>${T(c.fim)}</p></div>`,
+};
+let C,EV,MOVE,FORMATO,TABELAS={},falhas=[],ENT={};
+async function iniciar(d){FORMATO=d.formato;TABELAS=d.tabelas;document.body.className=d.formato;falhas=[];
+ await Promise.all([500,600,700,800].map(p=>document.fonts.load(p+' 40px Montserrat','ãçé−→÷×R$0')));await document.fonts.ready;if(![...document.fonts].some(f=>f.status==='loaded'))falhas.push('a Montserrat não carregou');return falhas}
+const caixa=b=>{const q=b.getBoundingClientRect();return{x:q.left,y:q.top,w:q.width,h:q.height}};
+// Recorte da foto ou da gravação, só dentro da área permitida (F.area): é ela que deixa o quadro da parede de fora.
+function enquadrar(J,F,tipo){const[fx,fy,fw,fh]=F.rosto,[ax,ay,aw,ah]=F.area,a=J.w/J.h,cx=fx+fw/2,lado=Math.min(cx-ax,ax+aw-cx); // rosto a pelo menos 36% da borda
+ const h=Math.min(fh/(tipo==='perto'?.84:.62),ah,Math.min(aw,lado/.36)/a),w=h*a;if(h<fh*1.02)falhas.push('o rosto não cabe na área permitida da imagem');
+ return{x:Math.min(ax+aw-w,Math.max(ax,cx-w/2)),y:Math.min(ay+ah-h,Math.max(ay,fy-h*(tipo==='perto'?.07:.12))),w,h}}
+async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$('cena'),R=c.rosto;
+ const topo=$('topo');topo.style.visibility=c.sem_pergunta?'hidden':'';topo.className=op.topo?.pergunta?'pergunta':'';topo.innerHTML=op.topo?.pergunta?lista(op.topo.pergunta).map(t=>`<span>${T(t)}</span>`).join(''):op.topo?.parte?`<i>${e(op.topo.parte[0])}</i><span>${T(op.topo.parte[1])}</span>`:'';
+ cena.className=['p-'+c.peca,R?`rosto ${R} ${FORMATO==='deitado'?(c.lugar??'lado'):''}`:'',op.legenda?'':'semlegenda'].join(' ');
+ const cab=(c.etiqueta?`<span class="etiqueta">${T(c.etiqueta)}</span>`:'')+(c.titulo&&c.peca!=='cartao'?`<h1${ev('titulo')}>${T(c.titulo)}</h1>`:''),tt=c.peca==='tabela'&&!(FORMATO==='em_pe'&&op.topo&&!c.sem_pergunta)&&TABELAS[c.tabela]?.titulo,tab=tt?`<h1${ev('titulo')}>${T(tt)}</h1>`:'';
+ if(!PECAS[c.peca])throw Error('peça que não existe: '+c.peca);
+ const emCima=R&&FORMATO==='em_pe'&&c.titulo_em_cima,peq=lista(c.pequeno??(c.peca==='tabela'?TABELAS[c.tabela]?.pequeno:undefined));
+ cena.innerHTML=(emCima?`<div style="text-align:center;font-size:46px">${cab}</div>`:'')+(R?'<div class="janela"><img></div>':'')+`<div id="texto"><div id="dentro">${emCima?'':cab}${tab}${PECAS[c.peca](c)}${peq.length?`<div class="pequeno"${ev('pequeno')}>${peq.map(t=>`<p>${T(t)}</p>`).join('')}</div>`:''}${c.marca_canal?'<p class="marcacp"><b>Clube</b> <em>Prev</em></p>':''}${op.convite?`<p class="convite"${ev('convite')}>${T(op.convite)}</p>`:''}</div></div>`;if(op.convite)ENT={...ENT,convite:Math.max(0,c.dur-4)};
+ // maior letra que cabe
+ const tx=$('texto'),d=$('dentro'),[min,max]=FORMATO==='deitado'?[30,R?66:c.peca==='texto'?104:70]:[30,R?52:c.peca==='texto'?84:60];let f=max;
+ const passa=()=>d.offsetHeight>tx.clientHeight+1||d.scrollWidth>tx.clientWidth+1||(FORMATO==='em_pe'&&d.querySelector('.tab')?.getBoundingClientRect().bottom>1112)||[...d.querySelectorAll('.nq,p,span,mark,.deg,.rot')].some(x=>{const q=x.getBoundingClientRect(),cx=x.closest('.cel,.rot,.card,.item,.deg,.imp>div,q')??tx,b=cx.getBoundingClientRect(),[g,gl]=cx===x||cx===tx?[0,0]:['paddingRight','paddingLeft'].map(p=>parseFloat(getComputedStyle(cx)[p])*.6);return q.width&&(q.right>b.right-g+1||q.left<b.left+gl-1||x.scrollWidth>x.clientWidth+1&&x.clientWidth)});
+ for(let menor=R&&FORMATO==='em_pe';;){d.style.fontSize=f+'px';if(!passa())break;
+  if(menor&&f<40){menor=false;Object.assign(cena.querySelector('.janela').style,{width:'440px',height:'480px'});f=max;continue} // muito texto: a janela do rosto diminui
+  if(f<=min){falhas.push('o texto não cabe nem com a menor letra');break}f-=2}
+ let J=null;MOVE=null;if(R){const j=cena.querySelector('.janela'),q=caixa(j),img=j.firstElementChild,F=op.fonte;img.src=F.img;try{await img.decode()}catch{falhas.push('a imagem do rosto não carregou')}
+  const r=enquadrar(q,F,R),s=q.w/r.w;Object.assign(img.style,{left:-r.x*s+'px',top:-r.y*s+'px',width:F.w*s+'px',height:F.h*s+'px'});J={...q,recorte:r};
+  const [fx,fy,fw,fh]=F.rosto;if(typeof ENT.rosto==='number')MOVE={el:j,t:ENT.rosto,d:.6,dx:FORMATO==='deitado'?(1920-q.w)/2-q.x:0,dy:FORMATO==='em_pe'?490+(920-q.h)/2-q.y:0};
+  J.cabeca={left:q.x+(fx-r.x)*s,top:q.y+(fy-r.y)*s,right:q.x+(fx+fw-r.x)*s,bottom:q.y+(fy+fh-r.y)*s}}
+ EV=[...cena.querySelectorAll('[data-ev]')].filter(x=>x.style.display!=='contents').map(el=>({el,n:el.dataset.ev,tipo:el.dataset.tipo||'surge',atraso:+el.dataset.atraso||0,base:+getComputedStyle(el).opacity}));
+ for(const n in ENT)if(!['marca','rosto'].includes(n)&&!(n==='titulo'&&c.peca==='tabela')&&!EV.some(x=>x.n===n))falhas.push('entrada que não existe nesta cena: '+n);
+ const papel=EV.find(x=>x.tipo==='papel');
+ for(const m of cena.querySelectorAll('mark')){const pai=m.closest('[data-ev]')?.dataset.ev;EV.push({el:m,tipo:'risco',atraso:0,t:ENT.marca??((ENT[pai]??0)+(papel?1:.45)),dur:papel?.8:.5})}
+ for(const x of EV){x.t??=ENT[x.n];if(x.tipo==='papel')x.t=0;if(x.t===null)x.el.style.visibility='hidden'} // null = "nunca"
+ if(papel){papel.resto=[...cena.querySelectorAll('.resto')];papel.marca=ENT.marca??1;const v=cena.querySelector('.vista'),q=v.firstElementChild,m=q.querySelector('mark'),W=v.clientWidth;q.style.transform='';let b,H,z,g=parseFloat(getComputedStyle(q).fontSize);
+  // aproxima e desloca até a frase marcada, sem mostrar além da folha nem cortar a frase
+  // frase quase da largura da folha: o texto começa menor, para o movimento aparecer
+  for(;;g-=2){q.style.fontSize=g+'px';b=(m??q).getBoundingClientRect();H=v.clientHeight;z=m?Math.min(1.28,(W-1.5*f)/b.width,(H-1.5*f)/b.height):1;if(!m||z>=1.25||g<=36)break}
+  const a=v.getBoundingClientRect(),anda=(tam,centro)=>Math.min(0,Math.max(tam-z*tam-.3*f,tam/2-z*centro));papel.q=q;papel.z=z;papel.dx=anda(W,b.left-a.left+b.width/2);papel.dy=anda(H,b.top-a.top+b.height/2);
+  papel.t1=Math.max(2.4,Math.min(c.dur-3.1,papel.marca+1.5));if(m&&z<1.15)falhas.push('a frase marcada é longa demais para a aproximação')}
+ EV=EV.filter(x=>typeof x.t==='number');
+ const L=$('legenda').firstElementChild;$('legenda').style.display=op.legenda?'':'none';
+ desenhar(1e9);if(op.legenda)for(const b of c.legenda){legenda(b.texto);const lin=Math.round((L.offsetHeight-24)/(parseFloat(getComputedStyle(L).fontSize)*1.22));if(lin>2||L.offsetWidth>$('legenda').clientWidth+1)falhas.push(`legenda não cabe em 2 linhas: «${b.texto}»`);conferir(J)}else conferir(J);
+ for(const x of EV)if(/\d/.test(x.el.textContent)&&x.tipo!=='papel'&&x.tipo!=='risco'&&c.dur-x.t-.35<3-1e-6&&!op.continua)ritmo.push(`número parado só ${(c.dur-x.t-.35).toFixed(1)} s: «${x.el.textContent}»`);
+ desenhar(0);
+ return{ritmo:[...new Set(ritmo)],falhas:[...new Set(falhas)],letra:f,janela:J&&{x:J.x,y:J.y,w:J.w,h:J.h,recorte:J.recorte,move:MOVE&&{t:MOVE.t,d:MOVE.d,dx:MOVE.dx,dy:MOVE.dy}},textos:cena.innerText.replace(/\s+/g,' ')}}
+// caixa da legenda na largura do texto, mesmo em 2 linhas
+function legenda(t){const L=$('legenda').firstElementChild;if(L.textContent===t)return;L.style.width='';L.textContent=t;const r=document.createRange();r.selectNodeContents(L);L.style.width=Math.ceil(r.getBoundingClientRect().width)+58+'px'}
+function conferir(J){const ve=s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'),H=J?.cabeca;
+ for(const el of ve('#topo span,#topo i,#cena .convite,#legenda span,#cena p,#cena h1,#cena .item span,#cena .cel span,#cena .rot,#cena .cab span,#cena .etiqueta,#cena .deg,#cena .card')){const q=el.getBoundingClientRect(),t=el.textContent.slice(0,60);if(!q.width)continue;
+  if(FORMATO==='em_pe'){if(q.left<69||q.top<309||q.bottom>1631||q.right>(q.bottom<=1001?1011:871))falhas.push(`fora da área segura: «${t}»`);if(q.bottom>1115&&q.top<1540&&q.left<169)falhas.push(`entre y 1115 e 1540 começa antes de x 170: «${t}»`)}
+  else if(q.left<95||q.right>1825||q.top<53||q.bottom>1027)falhas.push(`perto demais da borda: «${t}»`);
+  if(H&&q.left<H.right&&q.right>H.left&&q.top<H.bottom&&q.bottom>H.top)falhas.push(`cobre o rosto: «${t}»`)}
+ if(H&&FORMATO==='em_pe'&&(H.left<70||H.right>(H.bottom<1000?1010:870)||H.top<310||H.bottom>1630))falhas.push('rosto fora da área segura');
+ const a=caixa($('cena')),b=caixa($('legenda'));if($('legenda').style.display!=='none'&&a.y+a.h>b.y)falhas.push('a tela encosta na legenda')}
+const suave=k=>k>=1?1:1-(1-k)**3;
+// Desenha o instante t, contado do começo da cena. Assinatura igual = quadro igual.
+function desenhar(t){let s='';const pr=(t0,d)=>suave(Math.min(1,Math.max(0,(t-t0)/d+1e-6)));
+ const E=C.entra==='nada'?1:pr(0,C.entra==='desliza'?.5:.35),tx=$('texto');s+=E.toFixed(3);tx.style.opacity=E;tx.style.transform=E<1?(C.entra==='desliza'?`translateX(${(1-E)*260}px)`:`translateY(${(1-E)*18}px)`):'';
+ for(const x of EV){const k=C.entra==='nada'&&x.t<=0?1:pr(x.t+x.atraso,x.dur??({cresce:.5,cresceX:.5,cresceY:.4,enche:.4,devagar:2.5,desliza:.45}[x.tipo]??.35)),y=x.el.style;s+='|'+k.toFixed(3);
+  if(x.tipo==='papel'){const b=pr(0,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`translate(${(x.dx*zz).toFixed(3)}px,${(x.dy*zz).toFixed(3)}px) scale(${(1+(x.z-1)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
+  else if(x.tipo==='risco')y.backgroundSize=x.el.closest('.papel')?`${k*100}% 92%`:`${k*100}% .1em`;
+  else if(x.tipo==='cresce')y.transform=k<1?`scaleY(${k})`:'';else if(x.tipo==='cresceY')y.transform=k<1?`scaleY(${k})`:'';
+  else if(x.tipo==='cresceX'||x.tipo==='enche')y.transform=k<1?`scaleX(${k})`:'';else if(x.tipo==='devagar')y.transform=`scaleX(${k*.35})`;
+  else if(x.tipo==='desliza'){y.opacity=k;y.transform=k<1?`translateX(${(1-k)*160}px)`:''}
+  else{y.opacity=k*x.base;y.transform=k<1?`translateY(${(1-k)*16}px)`:''}}
+ if(MOVE){const k=1-pr(MOVE.t,MOVE.d);MOVE.el.style.transform=k?`translate(${MOVE.dx*k}px,${MOVE.dy*k}px)`:'';s+='@'+k.toFixed(4)}
+ if($('legenda').style.display!=='none'){const i=C.legenda.findLastIndex(b=>t>=b.de-1e-6),b=C.legenda[Math.max(0,i)],prox=C.legenda[i+1]?.de??C.dur,some=!b||(prox-b.ate>1&&t>b.ate+.3&&t<1e8);$('legenda').style.visibility=some?'hidden':'';if(b)legenda(b.texto);s+='#'+(some?'':i)}
+ return s}
+</script></body></html>

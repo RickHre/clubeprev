@@ -46,9 +46,9 @@ svg.ic{width:2.2em;height:2.2em;stroke:var(--claro);fill:none;stroke-width:3.2;s
 .col{text-align:left;display:flex;flex-direction:column;gap:.35em}.col b{font-size:1.15em;font-weight:800;color:var(--claro)}
 .pontos{display:flex;gap:.4em}.pontos i{width:.5em;height:.5em;border-radius:50%;background:var(--borda)}.pontos i.on{background:var(--verde);width:1.3em;border-radius:.3em}
 /* manchete: papel claro, com marca que corre */
-.papel{position:relative;background:#f4f7f5;color:#12201d;border-radius:.5em;width:100%;text-align:left;overflow:hidden}.vista{overflow:hidden;position:relative;--b:.7em;mask-image:linear-gradient(90deg,#0000,#000 var(--b),#000 calc(100% - var(--b)),#0000),linear-gradient(#0000,#000 var(--b),#000 calc(100% - var(--b)),#0000);mask-composite:intersect}
+.papel{position:relative;background:#f4f7f5;color:#12201d;border-radius:.5em;width:100%;text-align:left;overflow:hidden}.vista{position:relative}
 .papel .veic{font-size:max(.62em,30px);font-weight:800;color:#25705a;letter-spacing:.02em;border-bottom:3px solid #cddbd4;padding:1.1em 1.5em .7em;display:flex;justify-content:space-between}
-.papel q{quotes:none;display:block;padding:1em .9em;transform-origin:0 0;font-weight:800;font-size:1.35em;line-height:1.28}.em_pe .papel q{font-size:1.25em;padding-right:20%}.papel mark{color:#12201d;background:linear-gradient(#8fdcb4,#8fdcb4) no-repeat 0 60%/0% 92%;padding:0 .08em}
+.papel q{quotes:none;display:block;padding:.9em .9em 1em;font-weight:800;font-size:1.35em;line-height:1.28}.em_pe .papel q{font-size:1.25em}.papel mark{color:#12201d;background:linear-gradient(#8fdcb4,#8fdcb4) no-repeat 0 60%/0% 92%;padding:0 .08em}
 /* tabela */
 .tab{display:grid;gap:.22em .3em;width:100%}.tab>*{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:.4em;padding:.42em .3em;min-width:0}
 .tab .cab{font-weight:800;color:var(--claro);padding:.1em}.tab .cab small{font-size:max(.58em,28px);font-weight:600;color:var(--fraco)}
@@ -75,16 +75,22 @@ svg.ic{width:2.2em;height:2.2em;stroke:var(--claro);fill:none;stroke-width:3.2;s
 .traco{width:3em;height:.14em;border-radius:.1em;background:var(--verde)}
 .convite{font-size:max(.8em,36px);font-weight:800;background:var(--verde);color:var(--fundo);border-radius:.6em;padding:.45em .9em}
 .marcacp{font-weight:700;font-size:.8em}.marcacp b{color:var(--verde)}.marcacp em{color:var(--claro);font-style:normal}
+/* desenho em movimento: ocupa a tela toda; etiqueta em cima e uma palavra-chave por vez */
+#cena .anima{position:absolute;inset:0}.anima svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.anima .etiqueta{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:30px;white-space:nowrap}
+.anima .chave{position:absolute;left:0;right:0;top:70px;height:130px}.anima .chave p{position:absolute;left:0;right:0;top:0;text-align:center;font-weight:800;font-size:60px;line-height:1.14;text-wrap:balance}.em_pe .anima .chave{top:60px;height:112px}.em_pe .anima .chave p{font-size:46px}
+.p-animacao #texto,.p-animacao #dentro{height:100%;position:static}
 </style><body><div id="topo"></div><div id="cena"></div><div id="legenda"><span></span></div>
+<script src="desenhos.js"></script>
 <script>
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const T=s=>e(s).replace(/\*([^*]+)\*/g,(_,m)=>`<mark${m.length<(FORMATO==='em_pe'?17:24)?' style="white-space:nowrap"':''}>${m}</mark>`),ev=(n,tipo='')=>` data-ev="${n}"${tipo?` data-tipo="${tipo}"`:''}`,lista=x=>x===undefined?[]:[x].flat();
+const T=s=>e(s).replace(/R\$ ([\d.,]+)( mil\b)?/g,(_,n,mil)=>`R$\u00a0${n}${mil?'\u00a0mil':''}`).replace(/\*([^*]+)\*/g,(_,m)=>`<mark${m.length<(FORMATO==='em_pe'?17:24)?' style="white-space:nowrap"':''}>${m}</mark>`),ev=(n,tipo='')=>` data-ev="${n}"${tipo?` data-tipo="${tipo}"`:''}`,lista=x=>x===undefined?[]:[x].flat();
 const P=(t,n,cls='')=>`<p class="${cls}"${n?ev(n):''}>${T(t)}</p>`;
 // "cerca de R$ 37": o "cerca de" fica pequeno, em cima do número
 const valor=t=>{const m=/^(cerca de) (.+)$/.exec(t);return m?`<small>${m[1]}</small><span class="nq">${T(m[2])}</span>`:`<span class="nq">${T(t)}</span>`};
 const IC={moradia:'M6 24 24 8l18 16M11 21v19h26V21M20 40V28h8v12',comida:'M14 6v12a5 5 0 0 0 10 0V6M19 6v36M34 42V6c-6 3-7 12-6 20h6',luz:'M18 36h12M20 42h8M24 6a13 13 0 0 0-8 23c2 2 2 4 2 7h12c0-3 0-5 2-7a13 13 0 0 0-8-23',agua:'M24 5c7 10 12 16 12 23a12 12 0 0 1-24 0c0-7 5-13 12-23M18 29a6 6 0 0 0 6 6',transporte:'M9 34V13q0-5 5-5h20q5 0 5 5v21zM9 24h30M15 34v6M33 34v6M15 29h2M31 29h2',remedio:'M19 7h10v12h12v10H29v12H19V29H7V19h12z',relogio:'M24 5a19 19 0 1 0 .1 0M24 13v12l8 5',cadeado:'M10 22h28v20H10zM16 22v-7a8 8 0 0 1 16 0v7M24 30v5',viagem:'M8 16h32v24H8zM18 16V9h12v7M8 26h32',roupa:'M17 7 6 14l4 8 5-3v23h18V19l5 3 4-8-11-7a7 7 0 0 1-14 0'};
 const ic=n=>{if(!IC[n]){falhas.push('ícone que não existe: '+n);return''}return`<svg class="ic" viewBox="0 0 48 48"><path d="${IC[n]}"/></svg>`};
 const PECAS={
+ animacao:c=>`<div class="anima">${c.etiqueta?`<span class="etiqueta">${T(c.etiqueta)}</span>`:''}<svg></svg><div class="chave"></div></div>`,
  texto:c=>(c.icone?`<div style="font-size:1.5em">${ic(c.icone)}</div>`:'')+lista(c.linhas).map((t,i)=>P(t,'linha'+(i+1),'gr'+(c.rosto?'':' frase'))).join(''),
  lista:c=>`<div class="itens">${c.itens.map((t,i)=>`<div class="item"${ev('item'+(i+1))}><i class="${c.numerada===false?'ponto':''}">${c.numerada===false?'':i+1}</i><span>${T(t)}</span></div>`).join('')}</div>`,
  icones:c=>`<div class="grade">${c.itens.map(([i,t],k)=>`<div class="card"${ev('item'+(k+1))}>${ic(i)}<span>${T(t)}</span></div>`).join('')}</div>`,
@@ -108,7 +114,7 @@ const PECAS={
  escada:c=>`<div class="esc">${c.degraus.map(([v,q],i)=>`<div><div class="deg"${ev('degrau'+(i+1),FORMATO==='em_pe'?'cresceX':'cresce')} style="${FORMATO==='em_pe'?`width:${50-i*7}%`:`height:${5.4-i*1.05}em`}">${T(v)}</div><p${ev('degrau'+(i+1))}>${T(q)}</p></div>`).join('')}</div>`,
  queda:c=>`<div class="card" style="width:100%"><p class="gr" style="text-align:left"${ev('inicio')}>${T(c.inicio)}</p><div class="iof">${c.alturas.map((v,i)=>`<div class="barra"${ev('grafico','cresce')} data-atraso="${i*.02}" style="height:${v}%;background:${i?'#3fae83':'#a9e2c0'}"></div>`).join('')}</div><p class="gr cl" style="text-align:right"${ev('fim')}>${T(c.fim)}</p></div>`,
 };
-let C,EV,MOVE,FORMATO,TABELAS={},falhas=[],ENT={};
+let C,EV,MOVE,ANIMA,FORMATO,TABELAS={},falhas=[],ENT={};
 async function iniciar(d){FORMATO=d.formato;TABELAS=d.tabelas;document.body.className=d.formato;falhas=[];
  await Promise.all([500,600,700,800].map(p=>document.fonts.load(p+' 40px Montserrat','ãçé−→÷×R$0')));await document.fonts.ready;if(![...document.fonts].some(f=>f.status==='loaded'))falhas.push('a Montserrat não carregou');return falhas}
 const caixa=b=>{const q=b.getBoundingClientRect();return{x:q.left,y:q.top,w:q.width,h:q.height}};
@@ -119,10 +125,11 @@ function enquadrar(J,F,tipo){const[fx,fy,fw,fh]=F.rosto,[ax,ay,aw,ah]=F.area,a=J
 async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$('cena'),R=c.rosto;
  const topo=$('topo');topo.style.visibility=c.sem_pergunta?'hidden':'';topo.className=op.topo?.pergunta?'pergunta':'';topo.innerHTML=op.topo?.pergunta?lista(op.topo.pergunta).map(t=>`<span>${T(t)}</span>`).join(''):op.topo?.parte?`<i>${e(op.topo.parte[0])}</i><span>${T(op.topo.parte[1])}</span>`:'';
  cena.className=['p-'+c.peca,R?`rosto ${R} ${FORMATO==='deitado'?(c.lugar??'lado'):''}`:'',op.legenda?'':'semlegenda'].join(' ');
- const cab=(c.etiqueta?`<span class="etiqueta">${T(c.etiqueta)}</span>`:'')+(c.titulo&&c.peca!=='cartao'?`<h1${ev('titulo')}>${T(c.titulo)}</h1>`:''),tt=c.peca==='tabela'&&!(FORMATO==='em_pe'&&op.topo&&!c.sem_pergunta)&&TABELAS[c.tabela]?.titulo,tab=tt?`<h1${ev('titulo')}>${T(tt)}</h1>`:'';
+ ANIMA=null;const cab=c.peca==='animacao'?'':(c.etiqueta?`<span class="etiqueta">${T(c.etiqueta)}</span>`:'')+(c.titulo&&c.peca!=='cartao'?`<h1${ev('titulo')}>${T(c.titulo)}</h1>`:''),tt=c.peca==='tabela'&&!(FORMATO==='em_pe'&&op.topo&&!c.sem_pergunta)&&TABELAS[c.tabela]?.titulo,tab=tt?`<h1${ev('titulo')}>${T(tt)}</h1>`:'';
  if(!PECAS[c.peca])throw Error('peça que não existe: '+c.peca);
- const emCima=R&&FORMATO==='em_pe'&&c.titulo_em_cima,peq=lista(c.pequeno??(c.peca==='tabela'?TABELAS[c.tabela]?.pequeno:undefined));
- cena.innerHTML=(emCima?`<div style="text-align:center;font-size:46px">${cab}</div>`:'')+(R?'<div class="janela"><img></div>':'')+`<div id="texto"><div id="dentro">${emCima?'':cab}${tab}${PECAS[c.peca](c)}${peq.length?`<div class="pequeno"${ev('pequeno')}>${peq.map(t=>`<p>${T(t)}</p>`).join('')}</div>`:''}${c.marca_canal?'<p class="marcacp"><b>Clube</b> <em>Prev</em></p>':''}${op.convite?`<p class="convite"${ev('convite')}>${T(op.convite)}</p>`:''}</div></div>`;if(op.convite)ENT={...ENT,convite:Math.max(0,c.dur-4)};
+ const emCima=R&&FORMATO==='em_pe'&&c.titulo_em_cima&&cab,peq=lista(c.pequeno??(c.peca==='tabela'?TABELAS[c.tabela]?.pequeno:undefined));
+ cena.innerHTML=(emCima?`<div style="text-align:center;font-size:46px;padding-top:22px">${cab}</div>`:'')+(R?'<div class="janela"><img></div>':'')+`<div id="texto"><div id="dentro">${emCima?'':cab}${tab}${PECAS[c.peca](c)}${peq.length?`<div class="pequeno"${ev('pequeno')}>${peq.map(t=>`<p>${T(t)}</p>`).join('')}</div>`:''}${c.marca_canal?'<p class="marcacp"><b>Clube</b> <em>Prev</em></p>':''}${op.convite?`<p class="convite"${ev('convite')}>${T(op.convite)}</p>`:''}</div></div>`;if(op.convite)ENT={...ENT,convite:Math.max(0,c.dur-4)};
+ if(c.peca==='animacao'){ANIMA=animar(c,FORMATO,cena.querySelector('.anima'));ANIMA(c.dur);ENT={}}
  // maior letra que cabe
  const tx=$('texto'),d=$('dentro'),[min,max]=FORMATO==='deitado'?[30,R?66:c.peca==='texto'?104:70]:[30,R?52:c.peca==='texto'?84:60];let f=max;
  const passa=()=>d.offsetHeight>tx.clientHeight+1||d.scrollWidth>tx.clientWidth+1||(FORMATO==='em_pe'&&d.querySelector('.tab')?.getBoundingClientRect().bottom>1112)||[...d.querySelectorAll('.nq,p,span,mark,.deg,.rot')].some(x=>{const q=x.getBoundingClientRect(),cx=x.closest('.cel,.rot,.card,.item,.deg,.imp>div,q')??tx,b=cx.getBoundingClientRect(),[g,gl]=cx===x||cx===tx?[0,0]:['paddingRight','paddingLeft'].map(p=>parseFloat(getComputedStyle(cx)[p])*.6);return q.width&&(q.right>b.right-g+1||q.left<b.left+gl-1||x.scrollWidth>x.clientWidth+1&&x.clientWidth)});
@@ -138,12 +145,10 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  const papel=EV.find(x=>x.tipo==='papel');
  for(const m of cena.querySelectorAll('mark')){const pai=m.closest('[data-ev]')?.dataset.ev;EV.push({el:m,tipo:'risco',atraso:0,t:ENT.marca??((ENT[pai]??0)+(papel?1:.45)),dur:papel?.8:.5})}
  for(const x of EV){x.t??=ENT[x.n];if(x.tipo==='papel')x.t=0;if(x.t===null)x.el.style.visibility='hidden'} // null = "nunca"
- if(papel){papel.resto=[...cena.querySelectorAll('.resto')];papel.marca=ENT.marca??1;const v=cena.querySelector('.vista'),q=v.firstElementChild,m=q.querySelector('mark'),W=v.clientWidth;q.style.transform='';let b,H,z,g=parseFloat(getComputedStyle(q).fontSize);
-  // aproxima e desloca até a frase marcada, sem mostrar além da folha nem cortar a frase
-  // frase quase da largura da folha: o texto começa menor, para o movimento aparecer
-  for(;;g-=2){q.style.fontSize=g+'px';b=(m??q).getBoundingClientRect();H=v.clientHeight;z=m?Math.min(1.28,(W-1.5*f)/b.width,(H-1.5*f)/b.height):1;if(!m||z>=1.25||g<=36)break}
-  const a=v.getBoundingClientRect(),anda=(tam,centro)=>Math.min(0,Math.max(tam-z*tam-.3*f,tam/2-z*centro));papel.q=q;papel.z=z;papel.dx=anda(W,b.left-a.left+b.width/2);papel.dy=anda(H,b.top-a.top+b.height/2);
-  papel.t1=Math.max(2.4,Math.min(c.dur-3.1,papel.marca+1.5));if(m&&z<1.15)falhas.push('a frase marcada é longa demais para a aproximação')}
+ if(papel){papel.resto=[...cena.querySelectorAll('.resto')];papel.marca=ENT.marca??1;const q=papel.q=cena.querySelector('.vista q'),m=q.querySelector('mark');
+  // o tamanho final é o que coube na folha; o texto começa 28% menor e cresce em direção à frase marcada, sem nada sair da folha
+  papel.z=1.28;q.style.transform='';const a=q.getBoundingClientRect(),b=(m??q).getBoundingClientRect(),meio=(o,l,p,n)=>((o+l/2-p)/n*50+25).toFixed(2)+'%';q.style.transformOrigin=meio(b.left,b.width,a.left,a.width)+' '+meio(b.top,b.height,a.top,a.height);
+  papel.t1=Math.max(2.4,Math.min(c.dur-3.1,papel.marca+1.5));}
  EV=EV.filter(x=>typeof x.t==='number');
  const L=$('legenda').firstElementChild;$('legenda').style.display=op.legenda?'':'none';
  desenhar(1e9);if(op.legenda)for(const b of c.legenda){legenda(b.texto);const lin=Math.round((L.offsetHeight-24)/(parseFloat(getComputedStyle(L).fontSize)*1.22));if(lin>2||L.offsetWidth>$('legenda').clientWidth+1)falhas.push(`legenda não cabe em 2 linhas: «${b.texto}»`);conferir(J)}else conferir(J);
@@ -164,12 +169,13 @@ const suave=k=>k>=1?1:1-(1-k)**3;
 function desenhar(t){let s='';const pr=(t0,d)=>suave(Math.min(1,Math.max(0,(t-t0)/d+1e-6)));
  const E=C.entra==='nada'?1:pr(0,C.entra==='desliza'?.5:.35),tx=$('texto');s+=E.toFixed(3);tx.style.opacity=E;tx.style.transform=E<1?(C.entra==='desliza'?`translateX(${(1-E)*260}px)`:`translateY(${(1-E)*18}px)`):'';
  for(const x of EV){const k=C.entra==='nada'&&x.t<=0?1:pr(x.t+x.atraso,x.dur??({cresce:.5,cresceX:.5,cresceY:.4,enche:.4,devagar:2.5,desliza:.45}[x.tipo]??.35)),y=x.el.style;s+='|'+k.toFixed(3);
-  if(x.tipo==='papel'){const b=pr(0,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`translate(${(x.dx*zz).toFixed(3)}px,${(x.dy*zz).toFixed(3)}px) scale(${(1+(x.z-1)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
+  if(x.tipo==='papel'){const b=pr(0,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`scale(${(1/x.z+(1-1/x.z)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
   else if(x.tipo==='risco')y.backgroundSize=x.el.closest('.papel')?`${k*100}% 92%`:`${k*100}% .1em`;
   else if(x.tipo==='cresce')y.transform=k<1?`scaleY(${k})`:'';else if(x.tipo==='cresceY')y.transform=k<1?`scaleY(${k})`:'';
   else if(x.tipo==='cresceX'||x.tipo==='enche')y.transform=k<1?`scaleX(${k})`:'';else if(x.tipo==='devagar')y.transform=`scaleX(${k*.35})`;
   else if(x.tipo==='desliza'){y.opacity=k;y.transform=k<1?`translateX(${(1-k)*160}px)`:''}
   else{y.opacity=k*x.base;y.transform=k<1?`translateY(${(1-k)*16}px)`:''}}
+ if(ANIMA)s+=ANIMA(t);
  if(MOVE){const k=1-pr(MOVE.t,MOVE.d);MOVE.el.style.transform=k?`translate(${MOVE.dx*k}px,${MOVE.dy*k}px)`:'';s+='@'+k.toFixed(4)}
  if($('legenda').style.display!=='none'){const i=C.legenda.findLastIndex(b=>t>=b.de-1e-6),b=C.legenda[Math.max(0,i)],prox=C.legenda[i+1]?.de??C.dur,some=!b||(prox-b.ate>1&&t>b.ate+.3&&t<1e8);$('legenda').style.visibility=some?'hidden':'';if(b)legenda(b.texto);s+='#'+(some?'':i)}
  return s}

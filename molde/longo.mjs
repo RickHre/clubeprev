@@ -2,6 +2,8 @@
 // Saídas: inteiro (deitado), parte-1 a parte-4 (em pé, TikTok), short-<nome> (em pé), partes, shorts ou tudo.
 // --cenas=2.6-2.13: só um trecho de "inteiro" ou "parte-2". --telas: uma foto de cada cena. --checar: só confere textos e tempos.
 // --grupo=2/4: só gera as cenas da 2ª de 4 tarefas, sem juntar (no GitHub). --lista: com --checar, mostra os vídeos em uma linha de JSON.
+// --momentos=0.5,2,4: com --telas, fotos desses segundos de cada cena, em vez de uma só com tudo no lugar.
+// --sem-animacao: usa as telas no lugar dos desenhos em movimento ("animacoes" na configuração).
 // Saída do programa: 0 = certo; 1 = falha da máquina, dá para repetir; 3 = erro de conteúdo.
 import {createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
 import {preparar,ff,sonda,navegador,folga,memoria,livre,seg,LINHAS} from './motor.mjs';import {tempos,blocos} from './fala.mjs';import {verificar} from './verificar.mjs';
@@ -35,9 +37,13 @@ try{
 
  // 2. Cada cena de cada saída, com tudo em relação ao começo dela: mudar uma parte não refaz as outras
  const base=sha(Buffer.concat(['longo.html','letra/Montserrat-wght.ttf'].map(f=>fs.readFileSync(path.join(aqui,f)))))+JSON.stringify([Q,D.tabelas??{}]),pasta=perto(`trabalho/${P.saida}-${FINAL?'final':'leve'}`),id=(p,c)=>`${p}.${String(c).padStart(2,'0')}`;
+ const ANIMA=!!P.animacoes?.ligadas&&!tem('sem-animacao'),DESENHOS=ANIMA?sha(fs.readFileSync(path.join(aqui,'desenhos.js'))).slice(0,8):'';
  const montar=(p,n,formato,muda)=>{const X=partes[p-1],bruto=X.cenas[n-1],{em_pe,fala,segundos,entradas,...resto}=bruto,c={...resto,...(formato==='em_pe'?em_pe:{}),...muda},ent=muda?.entradas??{...entradas,...(formato==='em_pe'?em_pe?.entradas:{})};delete c.entradas;
   const q0=X.q[n-1],dq=X.q[n]-q0,t0=q0/FPS,r=x=>+Math.max(0,x-t0).toFixed(3);c.dur=dq/FPS;c.t={};
-  for(const k in ent){const v=ent[k];if(v==='nunca')c.t[k]=null;else if(typeof v==='number')c.t[k]=v;else{const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`cena ${id(p,n)}: «${v}» não está na fala`);c.t[k]=r(X.t.comeca(n-1,i)-.1)}}
+  for(const k in ent){const v=ent[k];if(k==='titulo'&&c.titulo==='')continue; // título tirado só neste formato
+   if(v==='nunca')c.t[k]=null;else if(typeof v==='number')c.t[k]=v;else{const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`cena ${id(p,n)}: «${v}» não está na fala`);c.t[k]=r(X.t.comeca(n-1,i)-.1)}}
+  const an=ANIMA&&P.animacoes.cenas[p+'.'+n];if(an){const m={};for(const[k,v]of Object.entries(an.momentos)){const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`animação da cena ${id(p,n)}: «${v}» não está na fala`);m[k]=r(X.t.comeca(n-1,i)-.1)}
+   Object.assign(c,{peca:'animacao',desenho:an.desenho,ato:an.ato,momentos:m,versao:DESENHOS});if(c.entra==='desliza')delete c.entra}
   c.legenda=blocos(fala,formato==='em_pe'?40:84).map(b=>({texto:b.texto,de:r(X.t.comeca(n-1,b.a)),ate:r(X.t.acaba(n-1,b.b))}));if(c.legenda[0].de<.3)c.legenda[0].de=0;
   if(c.rosto&&!['centro','perto'].includes(c.rosto))throw conteudo(`cena ${id(p,n)}: rosto deve ser "centro" ou "perto"`);
   return{id:id(p,n),p,n,c,quadros:dq,t0,fonte:c.rosto?X.F:null}};
@@ -48,7 +54,7 @@ try{
   if(s.convite)L.at(-1).op.convite=s.convite;
   if(trecho&&!s.nome.startsWith('short-')){const[a,b=a]=trecho.split('-').map(x=>{const[p,n]=x.split('.');return id(p,n)}),i=L.findIndex(x=>x.id===a),j=L.findIndex(x=>x.id===b);if(i<0||j<i)throw conteudo(`o trecho ${trecho} não existe em ${s.nome}`);L=L.slice(i,j+1);s.nomeArq=`${s.nome}-cenas-${trecho}`}
   for(const x of L){x.arq=path.join(pasta,`${s.nome}-${x.id}-${sha(base+JSON.stringify([x.c,x.op,x.quadros,x.desfoque,x.fonte&&[x.fonte.marca,x.fonte.rosto,x.fonte.area,x.fonte.video?x.t0:0,x.zoom]])).slice(0,8)}.mp4`)}
-  s.cenas=L;s.quadros=L.reduce((a,x)=>a+x.quadros,0);s.arq=perto(`${P.saida}-${s.nomeArq??s.nome}${FINAL?'-final':''}.mp4`)}
+  s.cenas=L;s.quadros=L.reduce((a,x)=>a+x.quadros,0);s.arq=perto(`${P.saida}-${s.nomeArq??s.nome}${tem('sem-animacao')?'-sem-animacao':''}${FINAL?'-final':''}.mp4`)}
  const total=saidas.reduce((a,s)=>a+s.quadros,0)/FPS;for(const s of saidas)console.log(`${s.nome}: ${s.cenas.length} cenas, ${(s.quadros/FPS).toFixed(1)} s, ${TELA[s.formato].map(v=>v*Q.escala).join('x')}; prontas ${s.cenas.filter(x=>fs.existsSync(x.arq)).length}`);
  // Divisão em tarefas: sempre a mesma, não importa o que já está pronto. As cenas mais longas primeiro, cada uma para a tarefa mais folgada.
  const grupo=op('grupo'),[gk,gn]=(/^([1-9])\/([1-9])$/.exec(grupo??'1/1')??[]).slice(1).map(Number);if(!gk||gk>gn)throw conteudo('grupo mal escrito: '+grupo);
@@ -66,6 +72,7 @@ try{
   for(const x of fazer){const t0=Date.now(),tmp=path.join(nav.perfil,'fotos');fs.rmSync(tmp,{recursive:true,force:true});fs.mkdirSync(tmp);let F=x.fonte;
    if(F?.video){const jpg=path.join(tmp,'rosto.png');await ff(['-ss',Math.min(x.t0+x.c.dur/2),'-i',F.arq,'-frames:v',1,jpg]);F={...F,img:pathToFileURL(jpg).href}}
    const r=await nav.js(`preparar(${JSON.stringify(x.c)},${JSON.stringify({...x.op,fonte:F})})`),ruins=r.falhas.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`);ritmo.push(...r.ritmo.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`));
+   if(telas&&op('momentos')){probl.push(...ruins);for(const t of op('momentos').split(',').map(Number))if(t<x.c.dur){await nav.js(`desenhar(${t})`);await nav.foto(path.join(dirTelas,`${x.s.nome}-${x.id}-t${t.toFixed(2).padStart(5,'0')}.png`))}continue}
    if(telas){probl.push(...ruins);await nav.js(`desenhar(1e9),$('legenda').style.visibility='',legenda(C.legenda[0]?.texto??'')`);await nav.foto(path.join(dirTelas,`${x.s.nome}-${x.id}.png`));console.log(`${x.s.nome} ${x.id}: letra ${r.letra}${NUVEM?'':' | '+r.textos}`);continue}
    let ant;const fotos=[];for(let q=0;q<x.quadros;q++){folga();const s=await nav.js(`desenhar(${q/FPS})`);if(s===ant){fotos.at(-1).n++;continue}ant=s;const f=`f${q}.png`;fotos.push({f,n:1});await nav.foto(path.join(tmp,f))}
    const tf=seg(t0),lista=path.join(tmp,'lista.txt'),par=x.arq.replace('.mp4','.parte.mp4');fs.writeFileSync(lista,'ffconcat version 1.0\n'+fotos.map(y=>`file ${y.f}\nduration ${(y.n/FPS).toFixed(6)}\n`).join('')+`file ${fotos.at(-1).f}\n`);

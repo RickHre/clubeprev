@@ -32,5 +32,5 @@ export async function navegador(pagina){
  }catch(e){await fechar();throw e}
  return{fechar,perfil,
   js:async expression=>{const r=await cmd('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Object.assign(Error(r.exceptionDetails.exception?.description??'erro na tela'),{conteudo:true});return r.result.value},
-  tela:(width,height,deviceScaleFactor)=>cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false}),
+  tela:async(width,height,deviceScaleFactor)=>{await cmd('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}});return cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false})},
   foto:async f=>fs.writeFileSync(f,Buffer.from((await cmd('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})).data,'base64'))}}

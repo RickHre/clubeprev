@@ -77,8 +77,8 @@ const calendario=({x,y,s=1,folha=0,ultima=-1,op=1})=>{if(op<=.01)return'';const 
 // Cofre em contorno tracejado. (x, y) = meio da base; abre de 0 a 1
 const cofre=({x,y,s=1,abre=0,dentro=''})=>{const w=134*(1-.72*abre),q=12*abre,l=`stroke="${COR.texto}" stroke-width="4" stroke-dasharray="11 7" stroke-linejoin="round"`;return`<g transform="translate(${n1(x)} ${n1(y)}) scale(${+s.toFixed(3)})"><path d="M-56 -8v10M56 -8v10" stroke="${COR.texto}" stroke-width="12"/><rect x="-82" y="-164" width="164" height="158" rx="12" fill="#17302c" ${l}/>${dentro}<path d="M-67 -149L${n1(-67+w)} ${n1(-149-q)}V${n1(-21+q)}L-67 -21z" fill="#3b7a6b" stroke="${COR.texto}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(${n1(-67+w*.6)} -85) scale(${+(1-.72*abre).toFixed(3)} 1)"><circle r="24" fill="none" stroke="${COR.texto}" stroke-width="5"/><path d="M-24 0h48M0 -24v48" stroke="${COR.texto}" stroke-width="5"/></g></g>`};
 // Prédio público genérico: cúpula, janelas e tom azulado. Mesmas medidas do banco
-function governo({x,y,s,faixa='',alto=0}){const jan=[-172,-116,116,172].map(c=>`<path d="M${c-18} -62V${-170-alto}a18 18 0 0 1 36 0V-62z" fill="#2c4a5b"/><rect x="${c-24}" y="-62" width="48" height="9" rx="3" fill="#cfe0e8"/>`).join('');
- return`<g transform="translate(${n1(x)} ${n1(y)}) scale(${s})"><rect x="-206" y="${-226-alto}" width="412" height="${200+alto}" fill="#8fb0c0"/><path d="M-80 -30V${-150-alto}a80 62 0 0 1 160 0V-30z" fill="#0d191c"/>${jan}<rect x="-216" y="-32" width="432" height="17" rx="4" fill="#7596a7"/><rect x="-234" y="-16" width="468" height="17" rx="4" fill="#64869a"/><g transform="translate(0 ${-alto})"><path d="M-86 -290a86 78 0 0 1 172 0z" fill="#b7cfda"/><path d="M-43 -290q3 -56 43 -76q40 20 43 76" fill="none" stroke="#8fb0c0" stroke-width="5"/><rect x="-9" y="-386" width="18" height="24" rx="8" fill="#cfe0e8"/><rect x="-100" y="-300" width="200" height="16" rx="4" fill="#cfe0e8"/><rect x="-222" y="-286" width="444" height="64" rx="5" fill="#a9c5d2"/><text y="-240" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="42" fill="#0a1115">${faixa}</text></g></g>`}
+function governo({x,y,s,faixa='',alto=0,letra=42}){const jan=[-172,-116,116,172].map(c=>`<path d="M${c-18} -62V${-170-alto}a18 18 0 0 1 36 0V-62z" fill="#2c4a5b"/><rect x="${c-24}" y="-62" width="48" height="9" rx="3" fill="#cfe0e8"/>`).join('');
+ return`<g transform="translate(${n1(x)} ${n1(y)}) scale(${s})"><rect x="-206" y="${-226-alto}" width="412" height="${200+alto}" fill="#8fb0c0"/><path d="M-80 -30V${-150-alto}a80 62 0 0 1 160 0V-30z" fill="#0d191c"/>${jan}<rect x="-216" y="-32" width="432" height="17" rx="4" fill="#7596a7"/><rect x="-234" y="-16" width="468" height="17" rx="4" fill="#64869a"/><g transform="translate(0 ${-alto})"><path d="M-86 -290a86 78 0 0 1 172 0z" fill="#b7cfda"/><path d="M-43 -290q3 -56 43 -76q40 20 43 76" fill="none" stroke="#8fb0c0" stroke-width="5"/><rect x="-9" y="-386" width="18" height="24" rx="8" fill="#cfe0e8"/><rect x="-100" y="-300" width="200" height="16" rx="4" fill="#cfe0e8"/><rect x="-222" y="-286" width="444" height="64" rx="5" fill="#a9c5d2"/><text y="-240" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="${letra}" fill="#0a1115">${faixa}</text></g></g>`}
 // Documento com riscos e um selo liso. (x, y) = meio; contorno = só tracejado
 const titulo=({x,y,s=1,op=1,contorno=false})=>op<=.01?'':`<g transform="translate(${n1(x)} ${n1(y)}) scale(${+s.toFixed(3)})" opacity="${+op.toFixed(2)}"><rect x="-88" y="-60" width="176" height="120" rx="10" ${contorno?`fill="#17302c" stroke="${COR.texto}" stroke-width="4" stroke-dasharray="11 7"`:'fill="#eaf2f5"'}/><rect x="-70" y="-43" width="92" height="13" rx="6" fill="${contorno?COR.texto:'#4b7488'}"/><path d="M-70 -10h108M-70 12h84M-70 34h64" stroke="${contorno?'#8fb3a7':'#8ba5b1'}" stroke-width="8" stroke-linecap="round"/><circle cx="54" cy="28" r="18" fill="${contorno?'none':'#4b7488'}" stroke="${contorno?COR.texto:'#4b7488'}" stroke-width="4"/></g>`;
 // Celular com uma linha tracejada que sobe e desce (limite, 0 a 1). (x, y) = meio da base
@@ -148,10 +148,10 @@ const CENARIOS={pessoa_banco(c,formato){const M=MEDIDA[formato],m=c.momentos,B=4
    let tem=0;
    for(let i=0;i<Q;i++){const j=Q-1-i,k=passa01(t,m.volta+j*.07,.55);if(k>=1)tem++;else ms+=moeda(...voo(vao(i),mao(o,j),k,M.arco),{s:mistura(sb,sm*s,k),tipo:'imaginada',gira:14*Math.sin(Math.PI*k),op:Math.min(1,k*8)*some})}
    o.nasMaos=Array.from({length:tem},(_,i)=>moeda(...naMao(i),{s:sm,tipo:'imaginada',op:some})).join('');
-   // duas pilhas no balão, a segunda com moedas a mais
+   // duas pilhas no balão, a segunda com uma moeda a mais
    const N=M.balao,kb=passa01(t,m.compara-.45,.45),pe=N.y+N.h-34,xa=N.x+N.l*.29,xb=N.x+N.l*.71;cena+=balao(N.x,N.y,N.l,N.h,kb,N.rabo);
    for(let i=0;i<Q;i++)cena+=moeda(...naPilha(xa,pe,i,N.s),{s:N.s,tipo:tipo(i),op:passa01(t,m.compara-.1+i*.05,.25)});
-   for(let i=0;i<Q+2;i++)cena+=moeda(...naPilha(xb,pe,i,N.s),{s:N.s,tipo:'so_comparacao',extra:i>=B,op:passa01(t,m.compara+.55+i*.09,.3)});
+   for(let i=0;i<Q+1;i++)cena+=moeda(...naPilha(xb,pe,i,N.s),{s:N.s,tipo:'so_comparacao',extra:i>=B,op:passa01(t,m.compara+.55+i*.09,.3)});
    cena+=kb>.01?`<path d="M${n1(N.x+38)} ${n1(pe+5)}h${N.l-76}" stroke="#7fae9e" stroke-width="5" stroke-linecap="round" opacity="${+kb.toFixed(2)}"/>`:'';
    pal=[[-1,I[1]],[m.volta,I[3]],[m.compara,I[4]]]}
   return{svg:linhaChao(M)+nomeEm(M,o.x,c.titulo)+banco({...M.b,faixa:e(I[0])})+cena+pessoa(o)+ms,palavras:chave(t,pal)}}},
@@ -239,11 +239,11 @@ emprestimo(c,formato){const M=MEDIDA[formato],gov=c.ato==='governo',Z=M.empresti
 // Cenário saque_domingo: a folha de papel de um lado; do outro, relógio e calendário. No setor escuro do relógio, nada se move entre a pessoa e o prédio.
 //  Depois dele, um balãozinho sai do celular e uma moeda volta.    momentos: relogio, marca, pede
 saque_domingo(c,formato){const M=MEDIDA[formato],Z=M.saque,m=c.momentos,s=Z.p.s,B=3,D=Z.b,sb=Z.moeda,nota=[c.nota].flat().join(' ').replace(/(da )?\d+h à \d+h/g,x=>x.replace(/ /g,'\u00a0')),vao=i=>naPilha(D.x,D.y-VAO*D.s,i,sb);
- const p0=m.pede-1.6,p1=p0+.8,vai=m.pede+.1,vem=vai+1.05,HORAS=[[m.relogio+.3,8],[p0,24],[p1,25],[c.dur-.35,45]];
+ const vai=m.pede+.1,vem=vai+1.05,p0=m.relogio+.85,p1=p0+.85,HORAS=[[m.relogio+.25,18],[p0,24],[p1,25],[vai-.4,46]]; // o ponteiro para antes de o balãozinho sair e não anda mais
  return t=>{const o={quem:'neutra',x:Z.p.x,y:M.chao,s};chegar(o,Z.p,s,t,1.5);
   let h=HORAS[0][1];for(let i=1;i<HORAS.length;i++){const[a,x]=HORAS[i-1],[b,y]=HORAS[i];h+=(y-x)*Math.min(1,Math.max(0,(t-a)/(b-a)))}
   const ent=passa01(t,m.relogio-.1,.5),pausa=passa01(t,p0-.05,.2)*(1-passa01(t,p1-.1,.2)),risco=passa01(t,m.marca,.7);
-  o.pose=poseEm(t,[[0,'ve_fone'],[1.7,'ve_fone_solta',.6],[m.relogio+.2,'espera_fone',.6],[p0-.7,'ve_fone',.5],[p1,'espera_fone',.45],[vai-.45,'toca_fone',.4],[vai+.3,'espera_fone',.4],[vem-.1,'recebe',.45]]);
+  o.pose=poseEm(t,[[0,'ve_fone'],[1.7,'ve_fone_solta',.6],[p0-.5,'ve_fone',.5],[p1,'espera_fone',.45],[vai-.45,'toca_fone',.4],[vai+.3,'espera_fone',.4],[vem-.1,'recebe',.45]]);
   const J=corpo(o),mf=J.fora(J.longe.m),mp=J.fora([J.perto.m[0]+4,J.perto.m[1]-10]),alvo=naPilha(...mp,0,sb),k=passa01(t,vai,.85),v=passa01(t,vem,.9);
   const sai=[mf[0]+Z.sai[0],mf[1]+Z.sai[1]],entra=[D.x,D.y-95*D.s],apaga=1-.6*pausa;let ms='',mov='';
   for(let i=0;i<B;i++)if(i<B-1||v<=0)ms+=moeda(...vao(i),{s:sb});
@@ -251,12 +251,12 @@ saque_domingo(c,formato){const M=MEDIDA[formato],Z=M.saque,m=c.momentos,s=Z.p.s,
   if(v>0)mov+=moeda(...voo(vao(B-1),alvo,v,Z.arco),{s:sb,gira:v<1?12*Math.sin(Math.PI*v):0});
   o.nasMaos=fone({x:4,y:4,s:.95,gira:8,liga:1-pausa});
   const R=Z.rel,N=Z.nota,lig=[R.x+R.r*1.09*Math.sin(7.5*G),R.y-R.r*1.09*Math.cos(7.5*G)];
-  const svg=`<path d="M${Z.chao[0]} ${M.chao+3}H${Z.chao[1]}" stroke="#3a6a5e" stroke-width="6" stroke-linecap="round"/><g opacity="${+apaga.toFixed(2)}">${governo(D)}${ms}</g>`+semana({...Z.cal,dia:5+passa01(h,23.7,.6),op:ent})+(ent>.01?`<path d="M${par(lig)}H${N.x-12}" stroke="#8fa7a0" stroke-width="3" stroke-dasharray="7 5" opacity="${+ent.toFixed(2)}"/>`:'')+relogio({...R,hora:h,pausa:1,op:ent})+pessoa(o)+mov;
+  const svg=`<path d="M${Z.chao[0]} ${M.chao+3}H${Z.chao[1]}" stroke="#3a6a5e" stroke-width="6" stroke-linecap="round"/><g opacity="${+apaga.toFixed(2)}">${governo({...D,faixa:'Tesouro Reserva',letra:48})}${ms}</g>`+semana({...Z.cal,dia:5+passa01(h,23.7,.6),op:ent})+(ent>.01?`<path d="M${par(lig)}H${N.x-12}" stroke="#8fa7a0" stroke-width="3" stroke-dasharray="7 5" opacity="${+ent.toFixed(2)}"/>`:'')+relogio({...R,hora:h,pausa:1,op:ent})+pessoa(o)+mov;
   return{svg,palavras:citacao(c,Z.folha,passa01(t,0,.5),risco)+`<p style="left:${N.x}px;right:auto;top:${N.y}px;width:${N.l}px;text-align:left;text-wrap:wrap;font-size:${N.letra}px;font-weight:700;opacity:${+ent.toFixed(2)}">${T(nota)}</p>`}}},
 // Cenário impostos: dois blocos de medida fixa. Uma fatia sobe do segundo e deixa o vão; a largura dela é a porcentagem do bloco.
 //  partes: espaço da fatia vazio e depois cheio      momentos: vazio, isento, cdb, tesouro, imposto
 //  prazos: a fatia encolhe em quatro degraus          momentos: comeca, meio, cai
-//  dias:   uma parte listrada segue c.alturas; a fatia é calculada sobre o que sobra    momentos: antes, paga, fim, cai
+//  dias:   uma parte listrada segue c.alturas; a fatia é calculada sobre o que sobra. O primeiro quadro repete o fim de prazos    momentos: antes, paga, fim, cai
 impostos(c,formato){const M=MEDIDA[formato],Z=M.impostos,m=c.momentos,A='#f2d488',ESC='#0a1115',[gx,gy,gl,gh]=Z.guardado,[rx,ry,rl,rh]=Z.rende,ey=ry-Z.sobe,nomes=c.partes??['Valor guardado','Rendimento'];
  const txt=(x,y,q,z,o={})=>`<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a??'start'}" font-family="Montserrat" font-weight="${o.w??800}" font-size="${z}" fill="${o.c??COR.texto}" opacity="${+(o.op??1).toFixed(2)}">${e(q)}</text>`,ret=(x,y,l,h,f,ex='')=>l<=.3?'':`<rect x="${n1(x)}" y="${n1(y)}" width="${n1(l)}" height="${n1(h)}" rx="${n1(Math.min(12,l/2))}" fill="${f}" ${ex}/>`;
  const guardado=ret(gx,gy,gl,gh,'#24463f','stroke="#3a6a5e" stroke-width="4"')+txt(gx+gl/2,gy+gh/2+Z.letra*.35,nomes[0],Z.letra,{a:'middle'}),grau=c.degraus?.map(d=>parseFloat(d[0].replace(',','.'))/100),maior=.225;
@@ -266,17 +266,17 @@ impostos(c,formato){const M=MEDIDA[formato],Z=M.impostos,m=c.momentos,A='#f2d488
  const lugares=(a,b,nome)=>(a>.01?`<g opacity="${+a.toFixed(2)}">${banco({...Z.banco,faixa:''})}${nome?txt(Z.banco.x,Z.banco.y+Z.nome,'CDB',Z.miudo,{a:'middle'}):''}</g>`:'')+(b>.01?`<g opacity="${+b.toFixed(2)}">${governo({...Z.gov,faixa:''})}${nome?txt(Z.gov.x,Z.gov.y+Z.nome,'Tesouro Reserva',Z.miudo,{a:'middle'}):''}</g>`:'');
  const cab=k=>`<p style="top:${Z.titulo[0]}px;font-size:${Z.titulo[1]}px">${T(c.titulo).replace(/<mark(?: style="[^"]*")?>/g,`<mark style="white-space:nowrap;background-size:${n1(k*100)}% .1em">`)}</p>`;
  const listra=`<defs><pattern id="listra" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="22" height="22" fill="${A}"/><rect width="7" height="22" fill="#c9a550"/></pattern></defs>`;
- return t=>{let d='',risco=1;
+ return t=>{let d='',risco=1,vela=1;
   if(c.ato==='partes'){const vaga=passa01(t,m.vazio,.45),f=passa01(t,m.imposto+.1,.8),porco=passa01(t,m.isento,.4)*(1-passa01(t,m.cdb-.4,.3));risco=passa01(t,.45,.5);
    d=blocos(maior,f,0,vaga)+txt(rx+rl-maior*rl/2,ey-16,nomes[2],Z.fatia,{a:'middle',c:A,op:vaga})+(porco>.01?cofrinho({...Z.porco,op:porco}):'')+lugares(passa01(t,m.cdb,.4),passa01(t,m.tesouro,.4),true)}
   if(c.ato==='prazos'){const T4=[m.comeca,m.meio-.8,m.meio,m.cai];let p=grau[0],folha=0;for(let i=1;i<4;i++){p+=(grau[i]-grau[i-1])*passa01(t,T4[i],.45);folha+=passa01(t,T4[i]-.4,.35)+passa01(t,T4[i],.35)}folha+=passa01(t,.3,.4)+passa01(t,.9,.4)+passa01(t,T4[3]+.9,.5)+passa01(t,T4[3]+1.9,.5);
    d=blocos(p,1,0,1)+calendario({...Z.cal,folha});
    c.degraus.forEach(([v,q],i)=>{const k=passa01(t,T4[i],.35);if(k<=.01)return;const[x,y,l,h]=Z.fichas[i],vez=k*(i<3?1-passa01(t,T4[i+1],.35):1);d+=`<g opacity="${+k.toFixed(2)}">${ret(x,y,l,h,'#132a2a',`stroke="${vez>.5?A:'#2f5a50'}" stroke-width="${n1(3+3*vez)}"`)}${txt(x+l/2,y+h*.46,v,Z.grau,{a:'middle',c:A})}${txt(x+l/2,y+h*.85,q,Z.miudo,{a:'middle',w:700})}</g>`})}
-  if(c.ato==='dias'){const N=c.alturas.length,u=Math.min(1,Math.max(0,(t-m.cai)/1.7))*(N-1),i=Math.min(N-2,Math.floor(u)),alt=mistura(c.alturas[i],c.alturas[i+1],u-i)/100,q=alt*passa01(t,m.paga,.6),p=mistura(.15,maior,passa01(t,m.antes,.6))*(1-q),hoje=Math.round(u),kd=passa01(t,m.antes,.4),kf=passa01(t,m.fim,.35),ki=passa01(t,m.paga,.35);
-   d=listra+blocos(p,1,q,1)+(q>.01?txt(rx+q*rl/2,ry+rh/2+Z.letra*.35,'IOF',Z.letra,{a:'middle',c:ESC,op:Math.min(1,Math.max(0,(q-.16)*12))}):'')+['Imposto','de renda'].map((x,i)=>txt(rx+rl,ey-16-(1-i)*Z.fatia*1.1,x,Z.fatia,{a:'end',c:A})).join('')+lugares(1,1,false);
+  if(c.ato==='dias'){const N=c.alturas.length,u=Math.min(1,Math.max(0,(t-m.cai)/1.7))*(N-1),i=Math.min(N-2,Math.floor(u)),alt=mistura(c.alturas[i],c.alturas[i+1],u-i)/100,q=alt*passa01(t,m.paga,.6),volta=Math.min(.35,m.antes-.6),p=mistura(.15,maior,passa01(t,volta,.5))*(1-q),entra=passa01(t,.15,.35),hoje=Math.round(u),kd=passa01(t,m.antes,.4),kf=passa01(t,m.fim,.35),ki=passa01(t,m.paga,.35);
+   d=listra+blocos(p,1,q,1)+(q>.01?txt(rx+q*rl/2,ry+rh/2+Z.letra*.35,'IOF',Z.letra,{a:'middle',c:ESC,op:Math.min(1,Math.max(0,(q-.16)*12))}):'')+['Imposto','de renda'].map((x,i)=>txt(rx+rl,ey-16-(1-i)*Z.fatia*1.1,x,Z.fatia,{a:'end',c:A,op:entra})).join('')+(t<.3?calendario({...Z.cal,op:1-passa01(t,0,.3)}):'')+lugares(entra,entra,false);vela=entra;
    for(let i=0;i<N;i++){const[x,y]=[Z.dias[0]+(i%Z.dias[4])*Z.dias[2],Z.dias[1]+Math.floor(i/Z.dias[4])*Z.dias[3]],l=Z.dias[2]-9;d+=ret(x,y,l,Z.dias[3]-10,i===hoje?COR.claro:i<hoje?'#3b7a6b':'#24463f',`opacity="${+kd.toFixed(2)}"`)}
    d+=txt(Z.inicio[0],Z.inicio[1],c.inicio,Z.miudo+4,{op:ki})+txt(Z.fim[0],Z.fim[1],c.fim,Z.miudo+4,{a:'end',c:COR.claro,op:kf})}
-  return{svg:guardado+d,palavras:cab(risco)}}}};
+  return{svg:guardado+d,palavras:cab(risco),vela}}}};
 // Medidas de cada cenário: b = prédio; cal = calendário; balao = balão de pensamento
 MEDIDA.deitado.cdb={b:{...MEDIDA.deitado.b,alto:0},chega:1.35,le:'le',pega:8,cai:34,papel:.82,cad:1.35,cal:{x:850,y:728,s:1.12},balao:{x:570,y:176,l:420,h:290,rabo:[[485,268,8],[533,248,12]],s:1.28}};
 MEDIDA.em_pe.cdb={b:{...MEDIDA.em_pe.b,alto:60},chega:1.35,le:'le_alto',pega:12,cai:14,papel:.92,cad:1,cal:{x:565,y:420,s:1.12},balao:{x:-90,y:142,l:436,h:262,rabo:[[176,452,7],[160,428,11]],s:1.28}};
@@ -300,4 +300,4 @@ MEDIDA.em_pe.impostos={titulo:[-56,46],guardado:[0,556,700,146],rende:[0,440,700
 // Monta o desenho dentro da tela e devolve a função que o põe no instante t
 function animar(c,formato,onde){const M=MEDIDA[formato],d=CENARIOS[c.desenho](c,formato),svg=onde.querySelector('svg'),pal=onde.querySelector('.chave');svg.setAttribute('viewBox',`0 0 ${M.L} ${M.H}`);
  const nota=onde.parentElement?.querySelector('.pequeno'),lugar=M[c.desenho]?.pequeno?.[c.ato];if(nota&&lugar)nota.style.cssText=`position:absolute;left:${lugar[0]}px;top:${lugar[1]}px;width:${lugar[2]}px;font-size:${lugar[3]}px;text-align:center`; // a nota pequena é criada fora do desenho; aqui só muda de lugar
- return t=>{const r=d(Math.min(t,c.dur));svg.innerHTML=r.svg;pal.innerHTML=r.palavras;return r.svg+r.palavras}}
+ return t=>{const r=d(Math.min(t,c.dur));svg.innerHTML=r.svg;pal.innerHTML=r.palavras;if(nota&&r.vela!==undefined)nota.style.filter=r.vela<1?`opacity(${+r.vela.toFixed(3)})`:'';return r.svg+r.palavras}}

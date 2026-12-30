@@ -38,6 +38,9 @@ export function pausas(arq){ // silêncios de 0,12 s ou mais, medidos em relaç�
  const media=+/mean_volume: (\S+) dB/.exec(rodar('volumedetect'))?.[1];if(!(media>-60))throw Object.assign(Error('a gravação está sem som ou muda'),{conteudo:true});
  const r=rodar(`silencedetect=noise=${(media-17).toFixed(1)}dB:d=0.12`),h=/Duration: (\d+):(\d+):([\d.]+)/.exec(r),duracao=+h[1]*3600+ +h[2]*60+ +h[3],lista=[];
  for(const m of r.matchAll(/silence_(start|end): (-?[\d.]+)/g))m[1]==='start'?lista.push({a:Math.max(0,+m[2]),b:duracao}):lista.at(-1).b=+m[2];
+ // respiração: som curto e fraco entre duas pausas é pausa também
+ if(lista.length>1){const R=8000,x=spawnSync('ffmpeg',['-v','error','-i',arq,'-map','0:a:0','-ac','1','-ar',''+R,'-f','s16le','-'],{maxBuffer:1<<28}).stdout,forte=(a,b)=>{let m=0;for(let t=a;t<b;t+=.04){let e=0,n=0;for(let i=Math.floor(t*R);i<Math.min(b,t+.04)*R&&2*i+1<x.length;i++){e+=(x.readInt16LE(2*i)/32768)**2;n++}if(n)m=Math.max(m,e/n)}return 10*Math.log10(m+1e-12)};
+  for(let i=lista.length-1;i;i--){const p=lista[i-1],q=lista[i];if(q.a-p.b<.6&&forte(p.b+.02,q.a-.02)<media-17){p.b=q.b;lista.splice(i,1)}}}
  const inicio=lista[0]?.a<.05?lista.shift().b:0,fim=lista.at(-1)?.b>duracao-.05?lista.pop().a:duracao;return{duracao,inicio,fim,lista}}
 
 const FRACAS=/^(a|o|as|os|e|ou|de|do|da|dos|das|em|no|na|nos|nas|um|uma|que|com|por|para|se|ao|à|não|mais|cerca|até|ele|ela|é|já)$/i;
@@ -48,3 +51,9 @@ export function blocos(fala,max){const r=[];for(const m of fala.matchAll(/[^.?!:
    const c=melhor[i].c+((l-ideal)/ideal)**2*2+1+(j===pal.length?0:/[,;]$/.test(p)?-.5:FRACAS.test(p)?1.5:0);if(c<melhor[j].c)melhor[j]={c,i}}}
   const g=[];for(let j=pal.length;j;j=melhor[j].i)g.unshift([ini+pal[melhor[j].i].index,ini+pal[j-1].index+pal[j-1][0].length]);r.push(...g)}
  return r.map(([a,b])=>({a,b,texto:fala.slice(a,b)}))}
+/* Legenda curta: no máximo `max` palavras. Não junta frases, evita palavra solta, bloco rápido demais e corte depois de "de", "o", "e". dura(a,b) = segundos do trecho. */
+export function blocosCurtos(fala,max,dura){const r=[];for(const m of fala.matchAll(/[^.?!:]+(?:[.?!:]+(?=\s|$)|[.:](?=\S)[^.?!:]*)*\s*/g)){const pal=[...m[0].matchAll(/\S+/g)].map(x=>({a:m.index+x.index,b:m.index+x.index+x[0].length,p:x[0],fraca:FRACAS.test(x[0].replace(/[.,;:?!]/g,''))})),melhor=[{c:0}];if(!pal.length)continue;
+  for(let j=1;j<=pal.length;j++){melhor[j]={c:Infinity};for(let i=j-1;i>=Math.max(0,j-max);i--){const g=pal.slice(i,j),fim=g.at(-1),d=dura?.(g[0].a,fim.b)??1;
+   const c=melhor[i].c+1+(g.length===1?(g[0].fraca||g[0].p.length<6?6:2):0)+(j<pal.length&&fim.fraca&&fim.p!=='é'?3.5:0)+(g.slice(1).some(x=>x.p==='e')?2:0)+((fim.b-g[0].a)/16)**2*.5+8*g.slice(0,-1).filter(x=>/[,;]$/.test(x.p)).length+(d<.5?(.5-d)*10:0);if(c<melhor[j].c)melhor[j]={c,i}}}
+  const g=[];for(let j=pal.length;j;j=melhor[j].i)g.unshift({a:pal[melhor[j].i].a,b:pal[j-1].b});r.push(...g)}
+ return r.map(({a,b})=>({a,b,texto:fala.slice(a,b)}))}

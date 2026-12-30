@@ -10,7 +10,7 @@
 // --tela-cheia=desfoque ou corte: como a foto enche a tela deitada (o padrão está em "tela_cheia" na configuração).
 // Saída do programa: 0 = certo; 1 = falha da máquina, dá para repetir; 3 = erro de conteúdo.
 import {createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
-import {preparar,ff,sonda,navegador,folga,memoria,livre,seg,LINHAS} from './motor.mjs';import {tempos,blocos} from './fala.mjs';import {verificar} from './verificar.mjs';
+import {preparar,ff,sonda,navegador,folga,memoria,livre,seg,LINHAS} from './motor.mjs';import {tempos,blocos,blocosCurtos} from './fala.mjs';import {verificar} from './verificar.mjs';
 const inicio=Date.now(),aqui=import.meta.dirname,args=process.argv.slice(2),op=n=>args.find(a=>a.startsWith(`--${n}=`))?.slice(n.length+3),tem=n=>args.includes('--'+n);
 const NUVEM=process.env.GITHUB_ACTIONS==='true',semFrase=m=>NUVEM?m.replace(/«.*»/gs,'«texto»'):m,conteudo=m=>Object.assign(Error(m),{conteudo:true});
 const probl=[],ritmo=[],relato=[];let nav,erro,dirRelato;
@@ -73,7 +73,7 @@ try{
   // hora de um trecho da fala; número = segundos, direto
   const hora=v=>{if(typeof v==='number')return v;const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`animação da cena ${id(p,n)}: «${v}» não está na fala`);return r(X.t.comeca(n-1,i)-.1)};
   const an=ANIMA&&P.animacoes.cenas[p+'.'+n];if(an){
-   if(an.palavras)c.palavras=an.palavras.map(([v,...x])=>[hora(v),...x]);if(an.pessoa)c.pessoa=an.pessoa;
+   if(an.palavras)c.palavras=an.palavras.map(([v,...x])=>[hora(v),...x]);if(an.pessoa)c.pessoa=an.pessoa;if(an.sem_papel)c.sem_papel=true;
    const m={};for(const[k,v]of Object.entries(an.momentos))m[k]=hora(v)
    Object.assign(c,{peca:'animacao',desenho:an.desenho,ato:an.ato,momentos:m,versao:DESENHOS});if(c.entra==='desliza')delete c.entra;delete c.modo}
   if(c.modo&&!['cheia','selo','lado'].includes(c.modo))throw conteudo(`cena ${id(p,n)}: modo deve ser "cheia", "selo" ou "lado"`);if(c.modo==='lado'&&!['esquerda','direita'].includes(c.apresentador))throw conteudo(`cena ${id(p,n)}: apresentador deve ser "esquerda" ou "direita"`);
@@ -83,7 +83,8 @@ try{
   if(c.modo==='selo'){const q=c.selo?.linhas??[],e=c.selo?.entradas??[];if(q.length!==e.length)probl.push(`cena ${id(p,n)} (${formato}): o selo tem ${q.length} linhas e ${e.length} entradas`);
    c.selo={...c.selo,t:e.map(v=>{if(v===null)return 0;const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`selo da cena ${id(p,n)}: «${v}» não está na fala`);return r(X.t.comeca(n-1,i)-.1)})};
    if(c.selo.troca){const v=c.selo.troca.entrada??'',i=v?fala.toLowerCase().indexOf(v.toLowerCase()):-1;if(i<0)throw conteudo(`selo da cena ${id(p,n)}: a entrada da troca «${v}» não está na fala`);if(!c.selo.troca.linhas?.length)throw conteudo(`selo da cena ${id(p,n)}: a troca não tem linhas`);c.selo.troca={...c.selo.troca,t:r(X.t.comeca(n-1,i)-.1)}}}
-  c.legenda=blocos(fala,formato==='em_pe'?40:84).map(b=>({texto:b.texto,de:r(X.t.comeca(n-1,b.a)),ate:r(X.t.acaba(n-1,b.b))}));if(c.legenda[0].de<.3)c.legenda[0].de=0;
+  const curta=P.legenda?.[formato]?.palavras;c.legenda=(curta?blocosCurtos(fala,curta,(a,b)=>X.t.acaba(n-1,b)-X.t.comeca(n-1,a)):blocos(fala,formato==='em_pe'?40:84)).map(b=>({texto:b.texto,de:r(X.t.comeca(n-1,b.a)),ate:r(X.t.acaba(n-1,b.b))}));if(c.legenda[0].de<.3)c.legenda[0].de=0;
+  if(curta)c.legenda.forEach((b,i,l)=>{const a=l[i-1],fica=(l[i+1]?.de??c.dur)-b.de;if(a&&fica<.6)b.de=r(t0+Math.max(a.ate,b.de-.6+fica))}); // bloco rápido entra um pouco antes, dentro da pausa
   return{id:id(p,n),p,n,c,quadros:dq,t0,fonte:c.modo?X.F:null}};
  for(const s of saidas){const leg=P.legenda?.[s.formato]??true;let L=s.itens.map(([p,n])=>montar(p,n,s.formato,s.muda?.[p+'.'+n]));for(const k in s.muda??{})if(!s.itens.some(([p,n])=>p+'.'+n===k))throw conteudo(`${s.nome}: "muda" fala da cena ${k}, que não está no short`);
   const lado=x=>x&&{modo:x.c.modo,apresentador:x.c.apresentador};let corre=0;

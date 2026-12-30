@@ -1,21 +1,23 @@
 // Vídeo longo em partes. Uso: node molde/longo.mjs molde/reserva.json <saídas> [--final] [--telas] [--checar] [--cenas=2.6-2.13]
 // Saídas: inteiro (deitado), parte-1 a parte-4 (em pé, TikTok), short-<nome> (em pé), partes, shorts ou tudo.
-// --cenas=2.6-2.13: só um trecho de "inteiro" ou "parte-2". --telas: uma foto de cada cena. --checar: só confere textos e tempos.
+// --cenas=2.6-2.13: só um trecho de "inteiro", "parte-2" ou de um short que tenha essas cenas. --telas: uma foto de cada cena. --checar: só confere textos e tempos.
 // --grupo=2/4: só gera as cenas da 2ª de 4 tarefas, sem juntar (no GitHub). --lista: com --checar, mostra os vídeos em uma linha de JSON.
 // --momentos=0.5,2,4: com --telas, fotos desses segundos de cada cena, em vez de uma só com tudo no lugar.
 // --sem-animacao: usa as telas no lugar dos desenhos em movimento ("animacoes" na configuração).
 // --conferir: vê se tudo cabe em todas as cenas, sem tirar foto nem gerar vídeo.
+// No GitHub, --telas e --conferir também gravam relatorio.txt, com os textos completos; o registro público fica sem eles.
 // --tela-cheia=desfoque ou corte: como a foto enche a tela deitada (o padrão está em "tela_cheia" na configuração).
 // Saída do programa: 0 = certo; 1 = falha da máquina, dá para repetir; 3 = erro de conteúdo.
 import {createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
 import {preparar,ff,sonda,navegador,folga,memoria,livre,seg,LINHAS} from './motor.mjs';import {tempos,blocos} from './fala.mjs';import {verificar} from './verificar.mjs';
 const inicio=Date.now(),aqui=import.meta.dirname,args=process.argv.slice(2),op=n=>args.find(a=>a.startsWith(`--${n}=`))?.slice(n.length+3),tem=n=>args.includes('--'+n);
-const NUVEM=process.env.GITHUB_ACTIONS==='true',semFrase=m=>NUVEM?m.replace(/«[^»]*»/gs,'«texto»'):m,conteudo=m=>Object.assign(Error(m),{conteudo:true});
-const probl=[],ritmo=[];let nav,erro;
+const NUVEM=process.env.GITHUB_ACTIONS==='true',semFrase=m=>NUVEM?m.replace(/«.*»/gs,'«texto»'):m,conteudo=m=>Object.assign(Error(m),{conteudo:true});
+const probl=[],ritmo=[],relato=[];let nav,erro,dirRelato;
 const TELA={deitado:[1920,1080],em_pe:[1080,1920]};
 try{
  const arq=path.resolve(args.find(a=>a.endsWith('.json'))??'');if(!fs.statSync(arq,{throwIfNoEntry:false})?.isFile())throw conteudo('diga o arquivo de configuração (.json)');
  const P=JSON.parse(fs.readFileSync(arq,'utf8')),perto=f=>path.resolve(path.dirname(arq),f),FINAL=tem('final'),Q={quadros:15,crf:21,escala:.5,...P.rascunho,...(FINAL?{quadros:30,crf:18,escala:1}:{})},FPS=Q.quadros;
+ if(NUVEM&&(tem('telas')||tem('conferir')))fs.mkdirSync(dirRelato=perto(`telas-${P.saida}`),{recursive:true});
  const D0=JSON.parse(fs.readFileSync(perto(P.textos),'utf8')),D=JSON.parse(JSON.stringify(D0),(k,v)=>typeof v==='string'&&k!=='_como_usar'?v.replace(/\{(\w+)\}/g,(_,n)=>{if(!(n in (D0.variaveis??{})))throw conteudo('falta a variável: '+n);return D0.variaveis[n]}):v);
  const sha=b=>createHash('sha1').update(b).digest('hex'),foto=path.resolve(perto(P.raiz??'.'),D.foto),dimFoto=sonda(foto,'stream=width,height','v:0').split(',').map(Number);
  const FOTO={arq:foto,img:pathToFileURL(foto).href,w:dimFoto[0],h:dimFoto[1],rosto:D.rosto_na_foto,area:P.area_da_foto??[0,0,...dimFoto],marca:sha(fs.readFileSync(foto))};
@@ -40,21 +42,23 @@ try{
   return{t,q,F,voz:a,marcaVoz:marca,volume:g?.volume_db??0,cenas:parte.cenas}});
 
  // O apresentador, atrás da tela: a imagem inteira, continuada para fora por ela mesma, ampliada e bem desfocada, com passagem suave (só a parede dos lados e do alto, para ele não aparecer duas vezes).
- // G = lugar nesta cena; G0 = de onde ele vem (desliza ou cresce em 0,4 s). Foto e gravação passam pelo mesmo caminho.
+ // G = lugar nesta cena; G0 = de onde ele vem (desliza ou cresce em 0,6 s, a partir de "move", com começo e fim suaves). Foto e gravação passam pelo mesmo caminho.
  const entrada=(F,t,d)=>F.video?['-ss',t.toFixed(4),'-t',d.toFixed(3),'-i',F.arq]:['-i',F.arq];
- const pessoa=(G,G0,F,{W,H,esc,zoom,t})=>{const[ax,ay,aw,ah]=F.area,par=v=>2*Math.round(v/2),LW=W*esc,LH=H*esc,iw=par(G.w*esc),ih=par(G.h*esc);if(G0&&['s','cx','cy'].every(k=>Math.abs(G0[k]-G[k])<.5/(k==='s'?1e3:1)))G0=null;
+ const pessoa=(G,G0,F,{W,H,esc,zoom,t,move=0})=>{const[ax,ay,aw,ah]=F.area,par=v=>2*Math.round(v/2),LW=W*esc,LH=H*esc,iw=par(G.w*esc),ih=par(G.h*esc);if(G0&&['s','cx','cy'].every(k=>Math.abs(G0[k]-G[k])<.5/(k==='s'?1e3:1)))G0=null;
   const ve=[G,G0].filter(Boolean).map(g=>{const k=G.s/g.s*esc;return[-g.x*k,-g.y*k,(W-g.x)*k,(H-g.y)*k]}),lim=(v,m)=>Math.min(2*m,Math.max(-m,v)); // o que aparece, medido a partir do canto da imagem
   const x0=par(lim(Math.min(...ve.map(v=>v[0])),iw)-1),y0=par(lim(Math.min(...ve.map(v=>v[1])),ih)-1),bx=Math.max(-iw,x0),by=Math.max(-ih,y0),bw=par(Math.min(2*iw,Math.max(...ve.map(v=>v[2])))-bx),bh=par(Math.min(2*ih,Math.max(...ve.map(v=>v[3])))-by),fw=Math.max(bw,LW),fh=Math.max(bh,LH);
-  // passagem suave só no lado em que a imagem acaba dentro da tela
-  const lados=[['x','w',W,.14,.14],['y','h',H,.02,.1]].map(([p,d,T,a,b])=>{const f=(fim,k)=>{const g=v=>fim?T-v[p]-v[d]:v[p],q=k*G[d];const l=g(G)>1?q:G0&&g(G0)>1?Math.min(q,-g(G)):0;return l>8?Math.round(l*esc):0};return[f(0,a),f(1,b)]});
-  const rampa=(v,m,[a,b])=>[a&&`clip((${v}+0.5)/${a},0,1)`,b&&`clip((${m}-${v}-0.5)/${b},0,1)`].filter(Boolean),R=[...rampa('X',iw,lados[0]),...rampa('Y',ih,lados[1])].map(q=>`(${q}*${q}*(3-2*${q}))`);
-  const T=`((on+${(t*FPS+zoom).toFixed(2)})/${FPS})`,e=`pow(1-clip((on/${FPS}+${t.toFixed(3)})/0.4,0,1),3)`,z=`((1+0.03*(1-cos(2*PI*${T}/40)))${G0?`*(1+${(G0.s/G.s-1).toFixed(6)}*${e})`:''})`;
+  // passagem suave só no lado em que a imagem acaba dentro da tela; se isso muda com a troca de lugar, uma máscara dá lugar à outra
+  const mascara=g=>{const f=(p,d,T,a,b)=>[[g[p],a],[T-g[p]-g[d],b]].map(([v,k])=>{const q=Math.round(k*G[d]*esc);return v>1&&q>8?q:0});
+   const rampa=(v,m,[a,b])=>[a&&`clip((${v}+0.5)/${a},0,1)`,b&&`clip((${m}-${v}-0.5)/${b},0,1)`].filter(Boolean);return[...rampa('X',iw,f('x','w',W,.14,.14)),...rampa('Y',ih,f('y','h',H,.02,.1))].map(q=>`(${q}*${q}*(3-2*${q}))`).join('*')},M1=mascara(G),M0=G0?mascara(G0):M1,duas=M0!==M1,repete=`loop=loop=-1:size=1,setpts=N/${FPS}/TB`;
+  const desenho=(m,n,some)=>`color=white:s=${iw}x${ih}:r=${FPS}:d=0.1,format=gray${m?`,geq=lum='255*${m.replaceAll(',','\\,')}'`:''},trim=end_frame=1,loop=loop=-1:size=1,setpts=(N/${FPS}+${t.toFixed(3)})/TB${some?`,fade=t=${some}:st=${move.toFixed(3)}:d=0.6`:''},setpts=N/${FPS}/TB[${n}]`;
+  const T=`((on-1+${(t*FPS+zoom).toFixed(2)})/${FPS})`,k=`clip(((on-1)/${FPS}+${(t-move).toFixed(3)})/0.6,0,1)`,e=`(1-${k}*${k}*(3-2*${k}))` /* o primeiro quadro é on=1 */,z=`((1+0.03*(1-cos(2*PI*${T}/40)))${G0?`*(1+${(G0.s/G.s-1).toFixed(6)}*${e})`:''})`;
   const m=(k,o,b0)=>{const c=`(${(G['c'+k]*esc).toFixed(3)}${G0?`+${((G0['c'+k]-G['c'+k])*esc).toFixed(3)}*${e}`:''})`,f=((G['c'+k]-G[k])*esc-b0).toFixed(3);return`${f}+(${o}-${c})/${z}`},X=[m('x',0,bx),m('x',fw,bx)],Y=[m('y',0,by),m('y',fh,by)];
   const lw=par(iw/8),lh=par(ih/8),fixo=F.video?'':`,loop=loop=-1:size=1,setpts=N/${FPS}/TB,fps=${FPS}`;
   return`[1:v]${F.video?`fps=${FPS}:start_time=0,tpad=stop=-1:stop_mode=clone,`:''}crop=${aw}:${ah}:${ax}:${ay}:exact=1,setsar=1,format=gbrp,split[i0][i1];[i0]scale=${iw}:${ih}:flags=lanczos,format=gbrp[nit];`
    +`[i1]scale=${lw}:${lh}:flags=area,format=gbrp,split=3[e1][e2][e3];[e1]crop=${lw/2}:${lh}:0:0,hflip,scale=${lw}:${lh}:flags=bicubic[f1];[e3]crop=${lw/2}:${lh}:${lw/2}:0,hflip,scale=${lw}:${lh}:flags=bicubic[f3];[f1][e2][f3]hstack=3,split=3[g1][g2][g3];[g1]crop=${3*lw}:2:0:0,scale=${3*lw}:${lh}:flags=bicubic[h1];[g3]vflip[h3];[h1][g2][h3]vstack=3,gblur=sigma=${(.03*ih/8).toFixed(2)}:steps=3,scale=${3*iw}:${3*ih}:flags=bicubic,format=gbrp,crop=${bw}:${bh}:${bx+iw}:${by+ih}:exact=1[amb];`
-   +(R.length?`color=white:s=${iw}x${ih}:r=${FPS}:d=0.1,format=gray,geq=lum='255*${R.join('*').replaceAll(',','\\,')}',trim=end_frame=1,loop=loop=-1:size=1,setpts=N/${FPS}/TB[masc];[nit][masc]alphamerge=shortest=1[nit2]`:'[nit]null[nit2]')
-   +`;[amb][nit2]overlay=${-bx}:${-by}:format=gbrp,format=gbrp${fw>bw||fh>bh?`,pad=${fw}:${fh}:0:0:color=0x0d1b1f`:''}${fixo},perspective=eval=frame:interpolation=cubic:x0='${X[0]}':y0='${Y[0]}':x1='${X[1]}':y1='${Y[0]}':x2='${X[0]}':y2='${Y[1]}':x3='${X[1]}':y3='${Y[1]}',crop=${LW}:${LH}:0:0,setsar=1`};
+   +(duas?(F.video?'[nit]null[nit1];[amb]null[amb1];':`[nit]${repete},fps=${FPS}[nit1];[amb]${repete},fps=${FPS}[amb1];`)+desenho(M0,'m0','out')+';'+desenho(M1,'m1','in')+';[m0][m1]blend=all_mode=addition[masc];[nit1][masc]alphamerge=shortest=1[nit2]'
+    :M1?desenho(M1,'masc')+';[nit][masc]alphamerge=shortest=1[nit2]':'[nit]null[nit2]')
+   +`;[${duas?'amb1':'amb'}][nit2]overlay=${-bx}:${-by}:format=gbrp,format=gbrp${fw>bw||fh>bh?`,pad=${fw}:${fh}:0:0:color=0x0d1b1f`:''}${duas?'':fixo},perspective=eval=frame:interpolation=cubic:x0='${X[0]}':y0='${Y[0]}':x1='${X[1]}':y1='${Y[0]}':x2='${X[0]}':y2='${Y[1]}':x3='${X[1]}':y3='${Y[1]}',crop=${LW}:${LH}:0:0,setsar=1`};
 
  // 2. Cada cena de cada saída, com tudo em relação ao começo dela: mudar uma parte não refaz as outras
  const base=sha(Buffer.concat(['longo.html','letra/Montserrat-wght.ttf'].map(f=>fs.readFileSync(path.join(aqui,f)))))+JSON.stringify([Q,D.tabelas??{}]),pasta=perto(`trabalho/${P.saida}-${FINAL?'final':'leve'}`),id=(p,c)=>`${p}.${String(c).padStart(2,'0')}`;
@@ -80,7 +84,7 @@ try{
   L.forEach((x,i)=>{const a=L[i-1],b=L[i+1];x.op={formato:s.formato,topo:s.topo,legenda:leg,continua:b?.c.entra==='nada',cheia:CHEIA,antes:x.c.modo&&a?.c.modo?lado(a):null};x.desfoque=[!!a&&!a.c.modo!==!x.c.modo,!!b&&!b.c.modo!==!x.c.modo];
    if(x.op.antes)x.vem=a;corre=x.op.antes?corre+a.quadros:0;x.zoom=corre}); // o zoom lento segue enquanto ele está na tela
   if(s.convite)L.at(-1).op.convite=s.convite;
-  if(trecho&&!s.nome.startsWith('short-')){const[a,b=a]=trecho.split('-').map(x=>{const[p,n]=x.split('.');return id(p,n)}),i=L.findIndex(x=>x.id===a),j=L.findIndex(x=>x.id===b);if(i<0||j<i)throw conteudo(`o trecho ${trecho} não existe em ${s.nome}`);L=L.slice(i,j+1);s.nomeArq=`${s.nome}-cenas-${trecho}`}
+  if(trecho){const[a,b=a]=trecho.split('-').map(x=>{const[p,n]=x.split('.');return id(p,n)}),i=L.findIndex(x=>x.id===a),j=L.findIndex(x=>x.id===b);if(i<0||j<i)throw conteudo(`o trecho ${trecho} não existe em ${s.nome}`);L=L.slice(i,j+1);s.nomeArq=`${s.nome}-cenas-${trecho}`}
   for(const x of L){x.arq=path.join(pasta,`${s.nome}-${x.id}-${sha(base+JSON.stringify([x.c,x.op,x.quadros,x.desfoque,x.fonte&&[x.fonte.marca,x.fonte.rosto,x.fonte.area,x.fonte.video?x.t0:0,x.zoom],x.vem&&[x.vem.c,x.vem.op]])).slice(0,8)}.mp4`)}
   s.cenas=L;s.quadros=L.reduce((a,x)=>a+x.quadros,0);s.arq=perto(`${P.saida}-${s.nomeArq??s.nome}${tem('sem-animacao')?'-sem-animacao':''}${FINAL?'-final':''}.mp4`)}
  const total=saidas.reduce((a,s)=>a+s.quadros,0)/FPS;for(const s of saidas)console.log(`${s.nome}: ${s.cenas.length} cenas, ${(s.quadros/FPS).toFixed(1)} s, ${TELA[s.formato].map(v=>v*Q.escala).join('x')}; prontas ${s.cenas.filter(x=>fs.existsSync(x.arq)).length}`);
@@ -89,22 +93,22 @@ try{
  const carga=Array(gn).fill(0);for(const x of saidas.flatMap(s=>s.cenas).sort((a,b)=>b.quadros-a.quadros)){x.grupo=carga.indexOf(Math.min(...carga));carga[x.grupo]+=x.quadros}
  if(grupo)console.log(`Tarefa ${gk} de ${gn}: ${saidas.flatMap(s=>s.cenas).filter(x=>x.grupo===gk-1).length} cenas, ${(carga[gk-1]/FPS).toFixed(1)} s`);
  if(tem('tempos'))for(const s of saidas)for(const x of s.cenas)console.log(`${x.id} começa ${x.t0.toFixed(2)} dura ${x.c.dur.toFixed(2)} ${JSON.stringify(x.c.t)} ${path.basename(x.arq)}`);
- if(tem('lista'))console.log(JSON.stringify(saidas.map(s=>({nome:s.nome,destino:s.arq,segundos:s.quadros/FPS,semVoz:!s.itens.some(([p])=>partes[p-1].voz)}))));
+ if(tem('lista'))console.log(JSON.stringify(saidas.map(s=>({nome:s.nome,cenas:s.cenas.length,destino:s.arq,segundos:s.quadros/FPS,semVoz:!s.itens.some(([p])=>partes[p-1].voz)}))));
  if(!tem('checar')){
  // 3. Gerar as cenas que faltam
  fs.mkdirSync(pasta,{recursive:true});preparar();const telas=tem('telas')||tem('conferir'),dirTelas=perto(`telas-${P.saida}`);if(telas)fs.mkdirSync(dirTelas,{recursive:true});
- let nq=0,nf=0;
+ let nq=0,nf=0,nt=0;
  for(const formato of['deitado','em_pe']){const fazer=saidas.filter(s=>s.formato===formato).flatMap(s=>s.cenas.filter(x=>x.grupo===gk-1&&(telas||!fs.existsSync(x.arq))).map(x=>({...x,s})));if(!fazer.length)continue;
-  nav??=await navegador(pathToFileURL(path.join(aqui,'longo.html')).href);const[W,H]=TELA[formato],esc=telas?(+op('escala')||.5):Q.escala;await nav.tela(W,H,esc);
+  nav??=await navegador(pathToFileURL(path.join(aqui,'longo.html')).href);const[W,H]=TELA[formato],esc=telas?(+op('escala')||(FINAL?1:.5)):Q.escala;await nav.tela(W,H,esc);
   const gerais=await nav.js(`iniciar(${JSON.stringify({formato,tabelas:D.tabelas??{}})})`);if(gerais.length)throw conteudo(gerais.join('; '));
-  for(const x of fazer){const t0=Date.now(),tmp=path.join(nav.perfil,'fotos');fs.rmSync(tmp,{recursive:true,force:true});fs.mkdirSync(tmp);const F=x.fonte,prep=(y)=>nav.js(`preparar(${JSON.stringify(y.c)},${JSON.stringify({...y.op,fonte:y.fonte})})`);
-   const G0=x.vem?(await prep(x.vem)).pessoa:null;
-   const r=await prep(x),ruins=r.falhas.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`);ritmo.push(...r.ritmo.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`));
+  for(const x of fazer){const t0=Date.now(),tmp=path.join(nav.perfil,'fotos');fs.rmSync(tmp,{recursive:true,force:true});fs.mkdirSync(tmp);const F=x.fonte,prep=(y,vem)=>nav.js(`preparar(${JSON.stringify(y.c)},${JSON.stringify({...y.op,fonte:y.fonte,vem})})`);
+   const vem=x.vem?(await prep(x.vem)).pessoa:null;
+   const r=await prep(x,vem),G0=vem??r.de,move=r.move,ruins=r.falhas.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`);ritmo.push(...r.ritmo.map(f=>`${x.s.nome}, cena ${x.id}: ${f}`));if(telas)relato.push(`${x.s.nome} ${x.id}: ${x.c.modo??'animada'}, letra ${r.letra} | ${r.textos}`);
    // foto parada: a mesma montagem do vídeo, num só instante
-   const tira=async(t,arq)=>{if(!r.pessoa)return nav.foto(arq);const pg=path.join(tmp,'pagina.png');await nav.foto(pg);await ff(['-i',pg,...entrada(F,x.t0+t,1),'-filter_complex',`${pessoa(r.pessoa,G0,F,{W,H,esc,zoom:x.zoom,t})}[fundo];[0:v]format=gbrap[pg];[fundo][pg]overlay=format=gbrp,format=rgb24[v]`,'-map','[v]','-frames:v',1,arq])};
-   if(telas&&op('momentos')){probl.push(...ruins);for(const t of op('momentos').split(',').map(Number))if(t<x.c.dur){await nav.js(`desenhar(${t})`);await tira(t,path.join(dirTelas,`${x.s.nome}-${x.id}-t${t.toFixed(2).padStart(5,'0')}.png`))}continue}
+   const tira=async(t,arq)=>{if(!r.pessoa)return nav.foto(arq);const pg=path.join(tmp,'pagina.png');await nav.foto(pg);await ff(['-i',pg,...entrada(F,x.t0+t,1),'-filter_complex',`${pessoa(r.pessoa,G0,F,{W,H,esc,zoom:x.zoom,t,move})}[fundo];[0:v]format=gbrap[pg];[fundo][pg]overlay=format=gbrp,format=rgb24[v]`,'-map','[v]','-frames:v',1,arq])};
+   if(telas&&op('momentos')){probl.push(...ruins);for(const t of op('momentos').split(',').map(Number))if(t<x.c.dur){nt++;await nav.js(`desenhar(${t})`);await tira(t,path.join(dirTelas,`${x.s.nome}-${x.id}-t${t.toFixed(2).padStart(5,'0')}.png`))}continue}
    if(tem('conferir')){probl.push(...ruins);console.log(`${x.s.nome} ${x.id}: ${x.c.modo??'animada'}, letra ${r.letra}`);continue}
-   if(telas){probl.push(...ruins);await nav.js(`desenhar(1e9),$('legenda').style.visibility='',legenda(C.legenda[0]?.texto??'')`);await tira(x.c.dur,path.join(dirTelas,`${x.s.nome}-${x.id}${op('tela-cheia')?'-'+CHEIA:''}.png`));console.log(`${x.s.nome} ${x.id}: letra ${r.letra}${NUVEM?'':' | '+r.textos}`);continue}
+   if(telas){nt++;probl.push(...ruins);await nav.js(`desenhar(1e9),$('legenda').style.visibility='',legenda(C.legenda[0]?.texto??'')`);await tira(x.c.dur,path.join(dirTelas,`${x.s.nome}-${x.id}${op('tela-cheia')?'-'+CHEIA:''}.png`));console.log(`${x.s.nome} ${x.id}: letra ${r.letra}${NUVEM?'':' | '+r.textos}`);continue}
    let ant;const fotos=[];for(let q=0;q<x.quadros;q++){folga();const s=await nav.js(`desenhar(${q/FPS})`);if(s===ant){fotos.at(-1).n++;continue}ant=s;const f=`f${q}.png`;fotos.push({f,n:1});await nav.foto(path.join(tmp,f))}
    const tf=seg(t0),lista=path.join(tmp,'lista.txt'),par=x.arq.replace('.mp4','.parte.mp4');fs.writeFileSync(lista,'ffconcat version 1.0\n'+fotos.map(y=>`file ${y.f}\nduration ${(y.n/FPS).toFixed(6)}\n`).join('')+`file ${fotos.at(-1).f}\n`);
    const ent=['-f','concat','-safe',0,'-i',lista],n=x.quadros,K=Math.round(.2*FPS),[a,b]=x.desfoque;let fc;
@@ -112,7 +116,7 @@ try{
    const troca=(de,para,[ry,rh])=>{if(!a&&!b)return`;[${de}]null[${para}]`;const on=[a&&`lt(n,${K})`,b&&`gte(n,${n-K})`].filter(Boolean).join('+'),forca=`clip(${[a&&`(${K}-N)/${K}`,b&&`(N-${n-K-1})/${K}`].filter(Boolean).reduce((p,q)=>`max(${p},${q})`)},0,1)`,zona=`crop=${W*esc}:${rh}:0:${ry}`;
     return`;[${de}]split=3[fica][p0][q0];[p0]${zona}[p];[q0]${zona},gblur=sigma=${26*Q.escala}:steps=2:enable='${on}'[g];[p][g]blend=all_expr='A*(1-${forca})+B*${forca}':enable='${on}'[zz];[fica][zz]overlay=0:${ry}:format=yuv420[${para}]`},yuv='scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
    if(r.pessoa){ent.push(...entrada(F,x.t0,x.c.dur+.5));
-    fc=`${pessoa(r.pessoa,G0,F,{W,H,esc,zoom:x.zoom,t:0})},${yuv}[y0]${troca('y0','y1',[0,H*esc])};[0:v]fps=${FPS},format=gbrap,scale=out_color_matrix=bt709:out_range=tv,format=yuva444p[pg];[y1][pg]overlay=format=yuv420:eof_action=repeat[v]`}
+    fc=`${pessoa(r.pessoa,G0,F,{W,H,esc,zoom:x.zoom,t:0,move})},${yuv}[y0]${troca('y0','y1',[0,H*esc])};[0:v]fps=${FPS},format=gbrap,scale=out_color_matrix=bt709:out_range=tv,format=yuva444p[pg];[y1][pg]overlay=format=yuv420:eof_action=repeat[v]`}
    else fc=`[0:v]fps=${FPS},format=gbrp,${yuv}[y0]${troca('y0','v',(formato==='deitado'?[0,886]:[480,946]).map(z=>2*Math.round(z*esc/2)))}`;
    await ff(['-filter_complex_threads',LINHAS||0,...ent,'-filter_complex',fc,'-map','[v]','-frames:v',n,'-r',FPS,'-c:v','libx264','-threads',LINHAS,'-preset','medium','-crf',Q.crf,'-bf',0,'-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-video_track_timescale',15360,par]);
    const feitos=+sonda(par,'stream=nb_frames','v:0');if(feitos!==n)throw Error(`cena ${x.id}: ${feitos} quadros, esperava ${n}`);
@@ -120,6 +124,7 @@ try{
    if(ruins.length)fs.writeFileSync(x.arq+'.txt',ruins.join('\n'));fs.renameSync(par,x.arq);nq+=n;nf+=fotos.length;
    console.log(`${x.s.nome} ${x.id}: ${n} quadros, ${fotos.length} fotos, ${tf} s nas fotos, ${seg(t0)} s no total; livre ${Math.round(livre())} MB`)}}
  if(nav){await nav.fechar();nav=null}
+ if(tem('telas')&&!tem('conferir')){if(!nt)throw conteudo('nenhuma foto: os momentos pedidos passam do fim das cenas');console.log(`Fotos: ${nt}`)}
  // 4. Juntar cada saída com a voz de cada trecho (ou silêncio)
  const resultado=[];if(!telas&&!grupo)for(const s of saidas){for(const x of s.cenas)if(fs.existsSync(x.arq+'.txt'))probl.push(...fs.readFileSync(x.arq+'.txt','utf8').split('\n'));
   const lista=path.join(pasta,`juntar-${s.nome}.txt`),par=s.arq.replace('.mp4','.parte.mp4'),dur=s.quadros/FPS,t=Date.now();fs.writeFileSync(lista,s.cenas.map(x=>`file ${path.basename(x.arq)}\n`).join(''));
@@ -133,6 +138,8 @@ try{
  console.log(`Novos: ${nq} quadros, ${nf} fotos`)}
 }catch(x){erro=x;console.log(semFrase('ERRO: '+x.message))}
 finally{if(nav)await nav.fechar()}
+// só com o trabalho inteiro ou com erro de conteúdo: se a máquina falhou, não há relatório e a geração se repete
+if(dirRelato&&(!erro||erro.conteudo))fs.writeFileSync(path.join(dirRelato,'relatorio.txt'),[...(erro?['ERRO: '+erro.message]:[]),...[...new Set(probl)].map(p=>'CONFERIR: '+p),...[...new Set(ritmo)].map(p=>'RITMO: '+p),...(erro||probl.length?[]:['Nada a conferir.']),'',...relato].join('\n')+'\n');
 for(const p of new Set(ritmo))console.log(semFrase('RITMO (menos de 3 s, não impede o vídeo): '+p));
 if(op('grupo')&&!erro&&probl.length){for(const p of new Set(probl))console.log(semFrase('Aviso, a conferir na hora de juntar: '+p));probl.length=0}
 for(const p of new Set(probl))console.log(semFrase('CONFERIR: '+p));

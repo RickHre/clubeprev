@@ -1,5 +1,6 @@
 # Gera o vídeo longo (inteiro, partes e shorts) só quando alguém com acesso pede, pelo comando do computador.
 # 4 tarefas geram as cenas ao mesmo tempo; a última junta e guarda cada vídeo.
+# Também tira só fotos das cenas, ou só confere se tudo cabe, em uma tarefa única.
 # Repositório público: os registros podem ser vistos por outras pessoas. Textos, gravações, foto, cenas e vídeos ficam
 # em um release em rascunho, que só quem pode alterar o repositório enxerga. O comando do computador apaga tudo no fim.
 # Se a máquina ou a rede falhar, "Re-run" repete esta mesma geração e aproveita as cenas já guardadas de cada tarefa.
@@ -35,6 +36,16 @@ on:
         type: string
         required: false
         default: ""
+      tipo:
+        description: O que fazer
+        type: choice
+        options: [video, fotos, conferir]
+        default: video
+      momentos:
+        description: "Só para fotos: segundos de cada cena (ex.: 0.5,2,4). Vazio = uma foto com tudo no lugar"
+        type: string
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -58,6 +69,7 @@ jobs:
       sha: ${{ steps.pedido.outputs.sha }}
       opcoes: ${{ steps.pedido.outputs.opcoes }}
       prontas: ${{ steps.pedido.outputs.prontas }}
+      tipo: ${{ steps.pedido.outputs.tipo }}
     steps:
       - name: Conferir o pedido
         id: pedido
@@ -68,6 +80,8 @@ jobs:
           QUALIDADE: ${{ inputs.qualidade }}
           SAIDAS: ${{ inputs.saidas }}
           CENAS: ${{ inputs.cenas }}
+          PEDIDO: ${{ inputs.tipo }}
+          MOMENTOS: ${{ inputs.momentos }}
         run: |
           erro() { echo "::error::$1"; echo "TIPO=conteudo" >> "$GITHUB_ENV"; exit 1; }
           [[ "$RELEASE" =~ ^[0-9]{1,20}$ ]] || erro "Número do rascunho inválido"
@@ -76,11 +90,17 @@ jobs:
           [[ "$QUALIDADE" == rascunho || "$QUALIDADE" == final ]] || erro "Qualidade inválida"
           [[ "$SAIDAS" =~ ^[a-z][a-z0-9-]{0,50}( [a-z][a-z0-9-]{0,50}){0,19}$ ]] || erro "Saídas inválidas: use nomes separados por um espaço"
           [[ "$CENAS" =~ ^([0-9]\.[0-9]{1,2}(-[0-9]\.[0-9]{1,2})?)?$ ]] || erro "Trecho inválido: use, por exemplo, 2.6-2.13"
+          [[ "$PEDIDO" == video || "$PEDIDO" == fotos || "$PEDIDO" == conferir ]] || erro "Tipo de pedido inválido"
+          [[ "$MOMENTOS" =~ ^([0-9]{1,3}(\.[0-9]{1,3})?(,[0-9]{1,3}(\.[0-9]{1,3})?){0,11})?$ ]] || erro "Momentos inválidos: use até 12 números, por exemplo 0.5,2,4"
+          [[ -z "$MOMENTOS" || "$PEDIDO" == fotos ]] || erro "Momentos só valem para fotos"
           opcoes="$SAIDAS"
           prontas="trabalho/longo-leve"
           if [[ -n "$CENAS" ]]; then opcoes+=" --cenas=$CENAS"; fi
           if [[ "$QUALIDADE" == final ]]; then opcoes+=" --final"; prontas="trabalho/longo-final"; fi
-          { echo "release=$RELEASE"; echo "tag=$TAG"; echo "sha=$SHA"; echo "opcoes=$opcoes"; echo "prontas=$prontas"; } >> "$GITHUB_OUTPUT"
+          if [[ "$PEDIDO" == fotos ]]; then opcoes+=" --telas"; fi
+          if [[ "$PEDIDO" == conferir ]]; then opcoes+=" --conferir"; fi
+          if [[ -n "$MOMENTOS" ]]; then opcoes+=" --momentos=$MOMENTOS"; fi
+          { echo "release=$RELEASE"; echo "tag=$TAG"; echo "sha=$SHA"; echo "opcoes=$opcoes"; echo "prontas=$prontas"; echo "tipo=$PEDIDO"; } >> "$GITHUB_OUTPUT"
 
       - name: Erro de conteúdo
         if: ${{ failure() && env.TIPO == 'conteudo' }}
@@ -88,6 +108,7 @@ jobs:
 
   cenas:
     needs: conferir
+    if: ${{ needs.conferir.outputs.tipo == 'video' }}
     runs-on: ubuntu-26.04 # já tem Chrome, Node 24 e gh
     timeout-minutes: 60
     strategy:
@@ -203,6 +224,66 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node molde/pacote.mjs videos "$RUNNER_TEMP/material"
+
+      - name: Erro de conteúdo
+        if: ${{ failure() && env.TIPO == 'conteudo' }}
+        run: echo "::error::O conteúdo precisa de correção. Repetir não resolve."
+
+  # Só fotos ou só a conferência: não gera cena nem vídeo.
+  fotos:
+    needs: conferir
+    if: ${{ needs.conferir.outputs.tipo == 'fotos' || needs.conferir.outputs.tipo == 'conferir' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      REPOSITORIO: ${{ github.repository }}
+      TENTATIVA: ${{ github.run_attempt }}
+      RELEASE: ${{ needs.conferir.outputs.release }}
+      TAG: ${{ needs.conferir.outputs.tag }}
+      SHA: ${{ needs.conferir.outputs.sha }}
+      OPCOES: ${{ needs.conferir.outputs.opcoes }}
+      PRONTAS: ${{ needs.conferir.outputs.prontas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar e abrir o pacote
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs abrir-longo "$RUNNER_TEMP/material" "$RUNNER_TEMP/material/$PRONTAS"
+
+      - name: Instalar o ffmpeg
+        timeout-minutes: 15
+        run: |
+          for pausa in 10 30 60 0; do
+            if sudo timeout 180 apt-get -o Acquire::Retries=3 update -qq &&
+               sudo timeout 180 apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends ffmpeg; then break; fi
+            if [[ "$pausa" == 0 ]]; then echo "::error::Não consegui instalar o ffmpeg"; exit 1; fi
+            echo "Falhou. Nova tentativa em $pausa s."; sleep "$pausa"
+          done
+          ffmpeg -version | head -n 1
+          google-chrome --version
+          node --version
+
+      # O registro público mostra só o nome das cenas; os textos ficam no relatório, dentro do pacote.
+      - name: Tirar as fotos e conferir
+        timeout-minutes: 45
+        run: |
+          read -ra lista <<< "$OPCOES"
+          saida=0
+          node molde/longo.mjs "$RUNNER_TEMP/material/config.json" "${lista[@]}" || saida=$?
+          if [[ "$saida" == 3 ]]; then echo "TIPO=conteudo" >> "$GITHUB_ENV"; fi
+          exit "$saida"
+
+      # Também guarda o que saiu com aviso, para dar para olhar.
+      - name: Guardar as fotos no rascunho
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node molde/pacote.mjs fotos "$RUNNER_TEMP/material/telas-longo"
 
       - name: Erro de conteúdo
         if: ${{ failure() && env.TIPO == 'conteudo' }}

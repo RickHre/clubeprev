@@ -77,7 +77,7 @@ svg.ic{width:2.2em;height:2.2em;stroke:var(--claro);fill:none;stroke-width:3.2;s
 .esc p{font-size:max(.62em,30px);padding-top:.4em;color:var(--fraco)}.em_pe .esc{flex-direction:column;align-items:stretch}.em_pe .esc>div{display:flex;align-items:center;gap:.6em}.em_pe .esc .deg{height:auto!important;border-radius:.3em;padding:.35em .5em;transform-origin:left;justify-content:flex-start}.em_pe .esc p{padding:0;font-size:.8em;white-space:nowrap}
 .iof{display:flex;align-items:flex-end;gap:.12em;width:100%;height:5em}.iof .barra{flex:1;width:auto;border-radius:.12em .12em 0 0}
 .traco{width:3em;height:.14em;border-radius:.1em;background:var(--verde)}
-.convite{font-size:max(.8em,36px);font-weight:800;background:var(--verde);color:var(--fundo);border-radius:.6em;padding:.45em .9em}
+.convite{font-size:max(.8em,36px);font-weight:800;background:var(--verde);color:var(--fundo);border-radius:.6em;padding:.45em .9em;text-align:center}
 .marcacp{font-weight:700;font-size:.8em}.marcacp b{color:var(--verde)}.marcacp em{color:var(--claro);font-style:normal}
 /* desenho em movimento: ocupa a tela toda; etiqueta em cima e uma palavra-chave por vez */
 #cena .anima{position:absolute;inset:0}.anima svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.anima .etiqueta{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:30px;white-space:nowrap}
@@ -118,6 +118,7 @@ const PECAS={
  escada:c=>`<div class="esc">${c.degraus.map(([v,q],i)=>`<div><div class="deg"${ev('degrau'+(i+1),FORMATO==='em_pe'?'cresceX':'cresce')} style="${FORMATO==='em_pe'?`width:${50-i*7}%`:`height:${5.4-i*1.05}em`}">${T(v)}</div><p${ev('degrau'+(i+1))}>${T(q)}</p></div>`).join('')}</div>`,
  queda:c=>`<div class="card" style="width:100%"><p class="gr" style="text-align:left"${ev('inicio')}>${T(c.inicio)}</p><div class="iof">${c.alturas.map((v,i)=>`<div class="barra"${ev('grafico','cresce')} data-atraso="${i*.02}" style="height:${v}%;background:${i?'#3fae83':'#a9e2c0'}"></div>`).join('')}</div><p class="gr cl" style="text-align:right"${ev('fim')}>${T(c.fim)}</p></div>`,
 };
+let QUEIXO,MOVE=0,PAINEL=0; // quando ele começa a mudar de lugar e quando o painel aparece
 let C,EV,ANIMA,FORMATO,TABELAS={},falhas=[],ENT={};
 async function iniciar(d){FORMATO=d.formato;TABELAS=d.tabelas;document.body.className=d.formato;falhas=[];
  await Promise.all([500,600,700,800].map(p=>document.fonts.load(p+' 40px Montserrat','ãçé−→÷×R$0')));await document.fonts.ready;if(![...document.fonts].some(f=>f.status==='loaded'))falhas.push('a Montserrat não carregou');return falhas}
@@ -134,9 +135,8 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  const topo=$('topo');topo.style.visibility=c.sem_pergunta?'hidden':'';topo.className=op.topo?.pergunta?'pergunta':'';topo.innerHTML=op.topo?.pergunta?lista(op.topo.pergunta).map(t=>`<span>${T(t)}</span>`).join(''):op.topo?.parte?`<i>${e(op.topo.parte[0])}</i><span>${T(op.topo.parte[1])}</span>`:'';
  let J=R?lugar(G0,R,c.apresentador,op.cheia,352):null;const chao=op.legenda?870:1000;
  cena.className=[SOLTO?'solto':'p-'+c.peca,LADO?'lado '+c.apresentador:'',op.legenda?'':'semlegenda'].join(' ');cena.style.cssText='';
- const antes=op.antes,igual=antes&&antes.modo===R&&(!LADO||antes.apresentador===c.apresentador);
- $('fumo').innerHTML=[!igual&&antes?.modo==='lado'?['sai',antes.apresentador]:0,LADO?[igual||!antes?'fica':'entra',c.apresentador]:0].filter(Boolean).map(([k,l])=>`<div class="fumo ${l}" data-k="${k}"></div>`).join('');
- const fumo=J=>{if(FORMATO==='em_pe')for(const f of document.querySelectorAll('.fumo'))f.style.background=`linear-gradient(#0d1b1f00 ${J.cabeca.bottom-50}px,#0d1b1ff8 ${J.cabeca.bottom+50}px,#0d1b1f ${J.cabeca.bottom+250}px)`};
+ const antes=op.antes,igual=antes&&antes.modo===R&&(!LADO||FORMATO==='em_pe'||antes.apresentador===c.apresentador);MOVE=0;PAINEL=0;let espera=false;
+ const fumo=J=>{QUEIXO=FORMATO==='em_pe'?[(op.vem??(espera?lugar(G0,'cheia',null,op.cheia,352):J)).cabeca.bottom,J.cabeca.bottom]:null}; // em pé, a sombra acompanha o queixo durante a troca de lugar
  const area=()=>{if(!R)return;const b=J.cabeca.bottom+12;let q;
   if(SOLTO)q=FORMATO==='em_pe'?[170,b,700,1422-b]:b<760?[260,b,1400,chao-b]:[J.cabeca.right+20,300,1825-J.cabeca.right-20,chao-300]; // corte: o rosto enche a altura, o selo vai ao lado
   else if(FORMATO==='em_pe')q=[170,b,700,1412-b];if(q)Object.assign(cena.style,{left:q[0]+'px',top:q[1]+'px',width:q[2]+'px',height:q[3]+'px'});fumo(J)};area();
@@ -152,8 +152,14 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
   if(m)ENT.caixa=Math.min(...[...cena.querySelectorAll('.abre')].map(x=>ENT[x.dataset.ev]??0))}
  else{const peq=lista(c.pequeno??(c.peca==='tabela'?TABELAS[c.tabela]?.pequeno:undefined));
  cena.innerHTML=`<div id="texto"><div id="dentro">${cab}${tab}${PECAS[c.peca](c)}${peq.length?`<div class="pequeno"${ev('pequeno')}>${peq.map(t=>`<p>${T(t)}</p>`).join('')}</div>`:''}${marcaP}${conv}</div></div>`}
+ // De lado, o painel nunca fica vazio: ele espera na tela toda e só muda de lugar quando o primeiro item entra. Se já estava de lado, o item entra logo. Nota pequena e etiqueta não contam.
+ const primeiro=()=>{let t=Infinity;const w=document.createTreeWalker($('dentro'),NodeFilter.SHOW_TEXT);for(let x;x=w.nextNode();){if(!x.data.trim()||x.parentElement.closest('.pequeno,.etiqueta,.marcacp,.convite,.vazia'))continue;let q=0;for(let y=x.parentElement;y&&y.id!=='dentro';y=y.parentElement){const n=y.dataset.ev;if(n&&n in ENT)q=ENT[n]===null?Infinity:Math.max(q,ENT[n])}t=Math.min(t,q)}return t};
+ if(LADO){const t=primeiro();if(t>.5&&t<Infinity){if(antes?.modo==='lado')ENT=Object.fromEntries(Object.entries(ENT).map(([n,v])=>[n,v===t&&n!=='marca'?0:v]));else{espera=true;MOVE=t-.45}}
+  if(!igual&&(antes||espera))PAINEL=MOVE+.4; // o painel aparece com ele já saindo do caminho
+  const vazio=Math.max(primeiro(),PAINEL)-MOVE;if(vazio>.5)falhas.push(vazio===Infinity?'painel sem nenhum item':`painel vazio por ${vazio.toFixed(1)} s`)}
  if(op.convite)ENT={...ENT,convite:Math.max(0,c.dur-4)};
  if(c.peca==='animacao'){ANIMA=animar(c,FORMATO,cena.querySelector('.anima'));ANIMA(c.dur);ENT={}}
+ $('fumo').innerHTML=[!igual&&antes?.modo==='lado'?['sai',antes.apresentador]:0,LADO?[igual||!antes&&!espera?'fica':'entra',c.apresentador]:0].filter(Boolean).map(([k,l])=>`<div class="fumo ${l}" data-k="${k}"></div>`).join('');if(R)fumo(J);
  // maior letra que cabe
  const tx=$('texto'),d=$('dentro'),[min,max]=FORMATO==='deitado'?[30,R?SOLTO?72:62:c.peca==='texto'?104:70]:[30,R?SOLTO?60:52:c.peca==='texto'?84:60];let f=max;
  const sobra=()=>tx.clientHeight-(SOLTO&&op.convite?tx.querySelector('.convite').offsetHeight+14:0);const passa=()=>d.offsetHeight>sobra()+1||d.scrollWidth>tx.clientWidth+1||(FORMATO==='em_pe'&&!R&&d.querySelector('.tab')?.getBoundingClientRect().bottom>1112)||[...d.querySelectorAll('.nq,p,span,mark,.deg,.rot')].some(x=>{const q=x.getBoundingClientRect(),cx=x.closest('.selo,.cel,.rot,.card,.item,.deg,.imp>div,q')??tx,b=cx.getBoundingClientRect(),[g,gl]=cx===x||cx===tx?[0,0]:['paddingRight','paddingLeft'].map(p=>parseFloat(getComputedStyle(cx)[p])*.6);return q.width&&(q.right>b.right-g+1||q.left<b.left+gl-1||x.scrollWidth>x.clientWidth+1&&x.clientWidth)});
@@ -162,6 +168,7 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
   if(f<=min){falhas.push('o texto não cabe nem com a menor letra');break}f-=2}
  if(f<minimo)falhas.push(`letra ${f}, menor que a mínima pedida (${minimo})`);
  if(SOLTO)for(const p of cena.querySelectorAll('.selo p')){const r=document.createRange();r.selectNodeContents(p);p.style.width=Math.ceil(r.getBoundingClientRect().width)+2+'px'} // caixa na largura do texto
+ for(const p of cena.querySelectorAll('.convite')){const r=document.createRange();r.selectNodeContents(p);const g=getComputedStyle(p);p.style.width=Math.ceil(r.getBoundingClientRect().width+parseFloat(g.paddingLeft)*2)+2+'px'}
  EV=[...cena.querySelectorAll('[data-ev]')].filter(x=>x.style.display!=='contents').map(el=>({el,n:el.dataset.ev,tipo:el.dataset.tipo||'surge',atraso:+el.dataset.atraso||0,base:+getComputedStyle(el).opacity}));
  if(!SOLTO)for(const n in ENT)if(!['marca','rosto'].includes(n)&&!(n==='titulo'&&c.peca==='tabela')&&!EV.some(x=>x.n===n))falhas.push('entrada que não existe nesta cena: '+n);
  const papel=EV.find(x=>x.tipo==='papel');
@@ -177,7 +184,7 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  desenhar(1e9);if(op.legenda)for(const b of c.legenda){legenda(b.texto);const lin=Math.round((L.offsetHeight-24)/(parseFloat(getComputedStyle(L).fontSize)*1.22));if(lin>2||L.offsetWidth>$('legenda').clientWidth+1)falhas.push(`legenda não cabe em 2 linhas: «${b.texto}»`);conferir(J)}else conferir(J);
  for(const x of EV)if(/\d/.test(x.el.textContent)&&x.tipo!=='papel'&&x.tipo!=='risco'&&c.dur-x.t-.35<3-1e-6&&!op.continua)ritmo.push(`número parado só ${(c.dur-x.t-.35).toFixed(1)} s: «${x.el.textContent}»`);
  desenhar(0);
- return{ritmo:[...new Set(ritmo)],falhas:[...new Set(falhas)],letra:f,pessoa:J,textos:cena.innerText.replace(/\s+/g,' ')}}
+ return{ritmo:[...new Set(ritmo)],falhas:[...new Set(falhas)],letra:f,pessoa:J,move:MOVE,de:espera&&!antes?lugar(G0,'cheia',null,op.cheia,352):null,textos:cena.innerText.replace(/\s+/g,' ')}}
 // caixa da legenda na largura do texto, mesmo em 2 linhas
 function legenda(t){const L=$('legenda').firstElementChild;if(L.textContent===t)return;L.style.width='';L.textContent=t;const r=document.createRange();r.selectNodeContents(L);L.style.width=Math.ceil(r.getBoundingClientRect().width)+58+'px'}
 function conferir(J){const ve=s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'),H=J?.cabeca;
@@ -187,12 +194,13 @@ function conferir(J){const ve=s=>[...document.querySelectorAll(s)].filter(x=>x.g
   if(H&&q.left<H.right&&q.right>H.left&&q.top<H.bottom&&q.bottom>H.top)falhas.push(`cobre o rosto: «${t}»`)}
  if(H&&FORMATO==='em_pe'&&(H.left<70||H.right>(H.bottom<1000?1010:870)||H.top<475||H.bottom>1630))falhas.push('rosto fora da área segura');
  const a=caixa($('cena')),b=caixa($('legenda'));if($('legenda').style.display!=='none'&&a.y+a.h>b.y)falhas.push('a tela encosta na legenda')}
+const vai=k=>k*k*(3-2*k); // começo e fim suaves, igual à conta do ffmpeg em longo.mjs
 const suave=k=>k>=1?1:1-(1-k)**3;
 // Desenha o instante t, contado do começo da cena. Assinatura igual = quadro igual.
 function desenhar(t){let s='';const pr=(t0,d)=>suave(Math.min(1,Math.max(0,(t-t0)/d+1e-6)));
- const E=C.entra==='nada'?1:pr(0,C.entra==='desliza'?.5:.35),tx=$('texto');s+=E.toFixed(3);tx.style.opacity=E;tx.style.transform=E<1?(C.entra==='desliza'?`translateX(${(1-E)*260}px)`:`translateY(${(1-E)*18}px)`):'';
+ const mv=t0=>vai(Math.min(1,Math.max(0,(t-t0)/.6))),E=C.entra==='nada'||C.peca==='animacao'?1:pr(PAINEL,C.entra==='desliza'?.5:.35),tx=$('texto');s+=E.toFixed(3);tx.style.opacity=E;tx.style.transform=E<1?(C.entra==='desliza'?`translateX(${(1-E)*260}px)`:`translateY(${(1-E)*18}px)`):'';
  for(const x of EV){const k=C.entra==='nada'&&x.t<=0?1:pr(x.t+x.atraso,x.dur??({cresce:.5,cresceX:.5,cresceY:.4,enche:.4,devagar:2.5,desliza:.45}[x.tipo]??.35)),y=x.el.style;s+='|'+k.toFixed(3);
-  if(x.tipo==='papel'){const b=pr(0,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`scale(${(1/x.z+(1-1/x.z)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
+  if(x.tipo==='papel'){const b=pr(PAINEL,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`scale(${(1/x.z+(1-1/x.z)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
   else if(x.tipo==='risco')y.backgroundSize=x.el.closest('.papel')?`${k*100}% 92%`:`${k*100}% .1em`;
   else if(x.tipo==='cresce')y.transform=k<1?`scaleY(${k})`:'';else if(x.tipo==='cresceY')y.transform=k<1?`scaleY(${k})`:'';
   else if(x.tipo==='cresceX'||x.tipo==='enche')y.transform=k<1?`scaleX(${k})`:'';else if(x.tipo==='devagar')y.transform=`scaleX(${k*.35})`;
@@ -200,7 +208,7 @@ function desenhar(t){let s='';const pr=(t0,d)=>suave(Math.min(1,Math.max(0,(t-t0
   else if(x.tipo==='desliza'){y.opacity=k;y.transform=k<1?`translateX(${(1-k)*160}px)`:''}
   else{const fica=x.sai===undefined?1:1-pr(x.sai,.25);if(fica<1)s+='-'+fica.toFixed(3);y.opacity=k*x.base*fica;y.transform=k<1?`translateY(${(1-k)*16}px)`:''}}
  if(ANIMA)s+=ANIMA(t);
- for(const f of document.querySelectorAll('.fumo')){const k=f.dataset.k==='fica'?1:f.dataset.k==='sai'?1-pr(0,.4):pr(0,.4);f.style.opacity=k;s+='@'+k.toFixed(3)}
+ for(const f of document.querySelectorAll('.fumo')){const k=f.dataset.k==='fica'?1:f.dataset.k==='sai'?1-mv(0):mv(MOVE);f.style.opacity=k;if(QUEIXO){const b=QUEIXO[0]+(QUEIXO[1]-QUEIXO[0])*mv(MOVE);f.style.background=`linear-gradient(#0d1b1f00 ${b-50}px,#0d1b1ff8 ${b+50}px,#0d1b1f ${b+250}px)`;s+='~'+b.toFixed(1)}s+='@'+k.toFixed(3)}
  if($('legenda').style.display!=='none'){const i=C.legenda.findLastIndex(b=>t>=b.de-1e-6),b=C.legenda[Math.max(0,i)],prox=C.legenda[i+1]?.de??C.dur,some=!b||(prox-b.ate>1&&t>b.ate+.3&&t<1e8);$('legenda').style.visibility=some?'hidden':'';if(b)legenda(b.texto);s+='#'+(some?'':i)}
  return s}
 </script></body></html>

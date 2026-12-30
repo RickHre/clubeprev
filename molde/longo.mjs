@@ -6,6 +6,7 @@
 // --sem-animacao: usa as telas no lugar dos desenhos em movimento ("animacoes" na configuração).
 // --conferir: vê se tudo cabe em todas as cenas, sem tirar foto nem gerar vídeo.
 // No GitHub, --telas e --conferir também gravam relatorio.txt, com os textos completos; o registro público fica sem eles.
+// Short narrado, sem apresentador: "sem_apresentador": true na configuração. Só existem os shorts, sem foto; cada cena precisa de animação ou de outro desenho.
 // --tela-cheia=desfoque ou corte: como a foto enche a tela deitada (o padrão está em "tela_cheia" na configuração).
 // Saída do programa: 0 = certo; 1 = falha da máquina, dá para repetir; 3 = erro de conteúdo.
 import {createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
@@ -19,15 +20,15 @@ try{
  const P=JSON.parse(fs.readFileSync(arq,'utf8')),perto=f=>path.resolve(path.dirname(arq),f),FINAL=tem('final'),Q={quadros:15,crf:21,escala:.5,...P.rascunho,...(FINAL?{quadros:30,crf:18,escala:1}:{})},FPS=Q.quadros;
  if(NUVEM&&(tem('telas')||tem('conferir')))fs.mkdirSync(dirRelato=perto(`telas-${P.saida}`),{recursive:true});
  const D0=JSON.parse(fs.readFileSync(perto(P.textos),'utf8')),D=JSON.parse(JSON.stringify(D0),(k,v)=>typeof v==='string'&&k!=='_como_usar'?v.replace(/\{(\w+)\}/g,(_,n)=>{if(!(n in (D0.variaveis??{})))throw conteudo('falta a variável: '+n);return D0.variaveis[n]}):v);
- const sha=b=>createHash('sha1').update(b).digest('hex'),foto=path.resolve(perto(P.raiz??'.'),D.foto),dimFoto=sonda(foto,'stream=width,height','v:0').split(',').map(Number);
- const FOTO={arq:foto,img:pathToFileURL(foto).href,w:dimFoto[0],h:dimFoto[1],rosto:D.rosto_na_foto,area:P.area_da_foto??[0,0,...dimFoto],marca:sha(fs.readFileSync(foto))};
+ const sha=b=>createHash('sha1').update(b).digest('hex'),SO=P.sem_apresentador===true,foto=SO?null:path.resolve(perto(P.raiz??'.'),D.foto),dimFoto=!SO&&sonda(foto,'stream=width,height','v:0').split(',').map(Number);
+ const FOTO=SO?null:{arq:foto,img:pathToFileURL(foto).href,w:dimFoto[0],h:dimFoto[1],rosto:D.rosto_na_foto,area:P.area_da_foto??[0,0,...dimFoto],marca:sha(fs.readFileSync(foto))};
 
  const CHEIA=op('tela-cheia')??P.tela_cheia??'desfoque';if(!['desfoque','corte'].includes(CHEIA))throw conteudo('tela_cheia deve ser "desfoque" ou "corte"');
 
  // 1. Tempos de cada parte: estimados ou tirados da gravação
  const saidas=(()=>{const n=D.partes.length,L=[],pedidas=args.filter(a=>!a.startsWith('--')&&!a.endsWith('.json')),todos=(p)=>D.partes[p-1].cenas.map((_,i)=>[p,i+1]);
-  L.push({nome:'inteiro',formato:'deitado',itens:D.partes.flatMap((_,p)=>todos(p+1))});D.partes.forEach((x,p)=>L.push({nome:'parte-'+(p+1),formato:'em_pe',topo:{parte:x.tiktok},itens:todos(p+1)}));
-  for(const s of D.shorts??P.shorts??[]){if(!/^[a-z0-9-]{1,40}$/.test(s.nome))throw conteudo('nome de short: só letras minúsculas, números e hífen: '+s.nome);L.push({nome:'short-'+s.nome,formato:'em_pe',topo:{pergunta:s.pergunta},convite:s.convite,muda:s.muda,itens:s.cenas.flatMap(x=>faixa(x))})}
+  if(!SO)L.push({nome:'inteiro',formato:'deitado',itens:D.partes.flatMap((_,p)=>todos(p+1))});if(!SO)D.partes.forEach((x,p)=>L.push({nome:'parte-'+(p+1),formato:'em_pe',topo:{parte:x.tiktok},itens:todos(p+1)}));
+  for(const s of D.shorts??P.shorts??[]){if(!/^[a-z0-9-]{1,40}$/.test(s.nome))throw conteudo('nome de short: só letras minúsculas, números e hífen: '+s.nome);L.push({nome:'short-'+s.nome,formato:'em_pe',topo:{pergunta:s.pergunta},convite:s.convite,muda:s.muda,acende:s.acende,itens:s.cenas.flatMap(x=>faixa(x))})}
   const quer=x=>pedidas.some(p=>p==='tudo'||p===x.nome||p==='partes'&&x.nome.startsWith('parte-')||p==='shorts'&&x.nome.startsWith('short-'));
   for(const p of pedidas)if(!['tudo','partes','shorts'].includes(p)&&!L.some(x=>x.nome===p))throw conteudo(`não existe a saída "${p}". Existem: ${L.map(x=>x.nome).join(', ')}`);
   const r=L.filter(quer);if(!r.length)throw conteudo('diga o que gerar: inteiro, partes, shorts, tudo ou um nome');return r;
@@ -37,8 +38,9 @@ try{
  const partes=D.partes.map((parte,i)=>{if(!usadas.has(i+1))return;const falas=parte.cenas.map(c=>c.fala),g=P.gravacoes?.[i],a=g&&perto(g.arquivo);
   if(falas.some(f=>!f))throw conteudo(`parte ${i+1}: falta a fala de uma cena`);
   const t=tempos(falas,{segundos:parte.cenas.map(c=>c.segundos),voz:a,marcas:g?.marcas,pausaFinal:P.pausa_final??1});for(const m of t.avisos)probl.push(`parte ${i+1}: ${m}`);
-  const total=Math.round(t.duracao*FPS),q=[...t.inicio.map(s=>Math.round(s*FPS)),total];let F=FOTO,marca='';
-  if(a){marca=sha(fs.readFileSync(a));const v=sonda(a,'stream=width,height','v:0');if(v){const[w,h]=v.split(',').map(Number);if(!g.rosto)throw conteudo(`parte ${i+1}: diga onde está o rosto na gravação ("rosto": [x, y, largura, altura])`);if(!g.area)throw conteudo(`parte ${i+1}: diga a área da gravação que pode aparecer ("area": [x, y, largura, altura]), para o quadro da parede ficar de fora. Sem nada a esconder: [0, 0, ${w}, ${h}]`);F={arq:a,video:true,w,h,rosto:g.rosto,area:g.area,marca}}}
+  for(const[i2,f]of falas.entries())if(f.startsWith('['))probl.push(`parte ${i+1}, cena ${i2+1}: a fala ainda não foi escrita`);
+  const total=Math.round((t.duracao+(SO&&a?P.pausa_final??1:0))*FPS),q=[...t.inicio.map(s=>Math.round(s*FPS)),total];let F=FOTO,marca='';
+  if(a&&SO)marca=sha(fs.readFileSync(a));else if(a){marca=sha(fs.readFileSync(a));const v=sonda(a,'stream=width,height','v:0');if(v){const[w,h]=v.split(',').map(Number);if(!g.rosto)throw conteudo(`parte ${i+1}: diga onde está o rosto na gravação ("rosto": [x, y, largura, altura])`);if(!g.area)throw conteudo(`parte ${i+1}: diga a área da gravação que pode aparecer ("area": [x, y, largura, altura]), para o quadro da parede ficar de fora. Sem nada a esconder: [0, 0, ${w}, ${h}]`);F={arq:a,video:true,w,h,rosto:g.rosto,area:g.area,marca}}}
   return{t,q,F,voz:a,marcaVoz:marca,volume:g?.volume_db??0,cenas:parte.cenas}});
 
  // O apresentador, atrás da tela: a imagem inteira, continuada para fora por ela mesma, ampliada e bem desfocada, com passagem suave (só a parede dos lados e do alto, para ele não aparecer duas vezes).
@@ -63,15 +65,21 @@ try{
  // 2. Cada cena de cada saída, com tudo em relação ao começo dela: mudar uma parte não refaz as outras
  const base=sha(Buffer.concat(['longo.html','letra/Montserrat-wght.ttf'].map(f=>fs.readFileSync(path.join(aqui,f)))))+JSON.stringify([Q,D.tabelas??{}]),pasta=perto(`trabalho/${P.saida}-${FINAL?'final':'leve'}`),id=(p,c)=>`${p}.${String(c).padStart(2,'0')}`;
  const ANIMA=!!P.animacoes?.ligadas&&!tem('sem-animacao'),DESENHOS=ANIMA?sha(fs.readFileSync(path.join(aqui,'desenhos.js'))).slice(0,8):'';
+ const DESENHADAS=['icones','barras','blocos','regua','tempo','calendario','imposto','escada','queda','predios'];
  const montar=(p,n,formato,muda)=>{const X=partes[p-1],bruto=X.cenas[n-1],{em_pe,fala,segundos,entradas,...resto}=bruto,c={...resto,...(formato==='em_pe'?em_pe:{}),...muda},ent=muda?.entradas??{...entradas,...(formato==='em_pe'?em_pe?.entradas:{})};delete c.entradas;
   const q0=X.q[n-1],dq=X.q[n]-q0,t0=q0/FPS,r=x=>+Math.max(0,x-t0).toFixed(3);c.dur=dq/FPS;c.t={};
   for(const k in ent){const v=ent[k];if(k==='titulo'&&c.titulo==='')continue; // título tirado só neste formato
    if(v==='nunca')c.t[k]=null;else if(typeof v==='number')c.t[k]=v;else{const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`cena ${id(p,n)}: «${v}» não está na fala`);c.t[k]=r(X.t.comeca(n-1,i)-.1)}}
-  const an=ANIMA&&P.animacoes.cenas[p+'.'+n];if(an){const m={};for(const[k,v]of Object.entries(an.momentos)){const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`animação da cena ${id(p,n)}: «${v}» não está na fala`);m[k]=r(X.t.comeca(n-1,i)-.1)}
+  // hora de um trecho da fala; número = segundos, direto
+  const hora=v=>{if(typeof v==='number')return v;const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`animação da cena ${id(p,n)}: «${v}» não está na fala`);return r(X.t.comeca(n-1,i)-.1)};
+  const an=ANIMA&&P.animacoes.cenas[p+'.'+n];if(an){
+   if(an.palavras)c.palavras=an.palavras.map(([v,...x])=>[hora(v),...x]);if(an.pessoa)c.pessoa=an.pessoa;
+   const m={};for(const[k,v]of Object.entries(an.momentos))m[k]=hora(v)
    Object.assign(c,{peca:'animacao',desenho:an.desenho,ato:an.ato,momentos:m,versao:DESENHOS});if(c.entra==='desliza')delete c.entra;delete c.modo}
   if(c.modo&&!['cheia','selo','lado'].includes(c.modo))throw conteudo(`cena ${id(p,n)}: modo deve ser "cheia", "selo" ou "lado"`);if(c.modo==='lado'&&!['esquerda','direita'].includes(c.apresentador))throw conteudo(`cena ${id(p,n)}: apresentador deve ser "esquerda" ou "direita"`);
   // a tela nunca fica vazia: sempre há apresentador, painel ou animação
-  if(!c.modo&&!an&&!tem('sem-animacao'))probl.push(`cena ${id(p,n)} (${formato}): sem apresentador e sem animação; falta o "modo"`);if(c.modo!=='cheia'&&c.modo!=='selo'&&!c.peca)probl.push(`cena ${id(p,n)} (${formato}): falta o painel ("peca")`);
+  if(SO){if(c.modo)throw conteudo(`cena ${id(p,n)}: este short não tem apresentador; tire o "modo"`);if(!an&&!DESENHADAS.includes(c.peca))probl.push(`cena ${id(p,n)}: sem animação e sem outro desenho; a tela não pode ficar vazia nem só com texto`)}
+  else if(!c.modo&&!an&&!tem('sem-animacao'))probl.push(`cena ${id(p,n)} (${formato}): sem apresentador e sem animação; falta o "modo"`);if(c.modo!=='cheia'&&c.modo!=='selo'&&!c.peca)probl.push(`cena ${id(p,n)} (${formato}): falta o painel ("peca")`);
   if(c.modo==='selo'){const q=c.selo?.linhas??[],e=c.selo?.entradas??[];if(q.length!==e.length)probl.push(`cena ${id(p,n)} (${formato}): o selo tem ${q.length} linhas e ${e.length} entradas`);
    c.selo={...c.selo,t:e.map(v=>{if(v===null)return 0;const i=fala.toLowerCase().indexOf(v.toLowerCase());if(i<0)throw conteudo(`selo da cena ${id(p,n)}: «${v}» não está na fala`);return r(X.t.comeca(n-1,i)-.1)})};
    if(c.selo.troca){const v=c.selo.troca.entrada??'',i=v?fala.toLowerCase().indexOf(v.toLowerCase()):-1;if(i<0)throw conteudo(`selo da cena ${id(p,n)}: a entrada da troca «${v}» não está na fala`);if(!c.selo.troca.linhas?.length)throw conteudo(`selo da cena ${id(p,n)}: a troca não tem linhas`);c.selo.troca={...c.selo.troca,t:r(X.t.comeca(n-1,i)-.1)}}}
@@ -81,9 +89,14 @@ try{
   const lado=x=>x&&{modo:x.c.modo,apresentador:x.c.apresentador};let corre=0;
   // "entra: nada" só vale se a cena anterior mostrava o mesmo tipo de tela; vindo do selo, o painel entra normalmente
   L.forEach((x,i)=>{const a=L[i-1];if(x.c.entra==='nada'&&a&&(a.c.modo!==x.c.modo||a.c.modo==='lado'&&a.c.apresentador!==x.c.apresentador))delete x.c.entra});
-  L.forEach((x,i)=>{const a=L[i-1],b=L[i+1];x.op={formato:s.formato,topo:s.topo,legenda:leg,continua:b?.c.entra==='nada',cheia:CHEIA,antes:x.c.modo&&a?.c.modo?lado(a):null};x.desfoque=[!!a&&!a.c.modo!==!x.c.modo,!!b&&!b.c.modo!==!x.c.modo];
+  L.forEach((x,i)=>{const a=L[i-1],b=L[i+1];x.op={formato:s.formato,topo:s.topo,legenda:leg,...(SO?{sozinho:true}:{}),continua:b?.c.entra==='nada',cheia:CHEIA,antes:x.c.modo&&a?.c.modo?lado(a):null};x.desfoque=[!!a&&!a.c.modo!==!x.c.modo,!!b&&!b.c.modo!==!x.c.modo];
    if(x.op.antes)x.vem=a;corre=x.op.antes?corre+a.quadros:0;x.zoom=corre}); // o zoom lento segue enquanto ele está na tela
   if(s.convite)L.at(-1).op.convite=s.convite;
+  // aviso educativo: pequeno em todas as cenas; na última, o maior no lugar dele
+  if(SO){if(!D.aviso?.pequeno||!D.aviso?.final)throw conteudo('falta o aviso educativo nos textos ("aviso": pequeno e final)');L.forEach((x,i)=>x.op.aviso=i<L.length-1?{texto:D.aviso.pequeno}:{texto:D.aviso.final,final:true})}
+  // um trecho da pergunta fixa acende em uma cena
+  if(s.acende){const x=L.find(x=>x.p+'.'+x.n===s.acende.cena),X=x&&partes[x.p-1],i=x?X.cenas[x.n-1].fala.toLowerCase().indexOf(s.acende.entrada.toLowerCase()):-1;if(i<0||![s.topo?.pergunta].flat().some(t=>t?.includes(s.acende.texto)))throw conteudo(`${s.nome}: "acende" pede uma cena, uma entrada ou um trecho da pergunta que não existe`);
+   x.op.topo={...s.topo,acende:{texto:s.acende.texto,t:+Math.max(0,X.t.comeca(x.n-1,i)-.1-x.t0).toFixed(3)}}}
   if(trecho){const[a,b=a]=trecho.split('-').map(x=>{const[p,n]=x.split('.');return id(p,n)}),i=L.findIndex(x=>x.id===a),j=L.findIndex(x=>x.id===b);if(i<0||j<i)throw conteudo(`o trecho ${trecho} não existe em ${s.nome}`);L=L.slice(i,j+1);s.nomeArq=`${s.nome}-cenas-${trecho}`}
   for(const x of L){x.arq=path.join(pasta,`${s.nome}-${x.id}-${sha(base+JSON.stringify([x.c,x.op,x.quadros,x.desfoque,x.fonte&&[x.fonte.marca,x.fonte.rosto,x.fonte.area,x.fonte.video?x.t0:0,x.zoom],x.vem&&[x.vem.c,x.vem.op]])).slice(0,8)}.mp4`)}
   s.cenas=L;s.quadros=L.reduce((a,x)=>a+x.quadros,0);s.arq=perto(`${P.saida}-${s.nomeArq??s.nome}${tem('sem-animacao')?'-sem-animacao':''}${FINAL?'-final':''}.mp4`)}

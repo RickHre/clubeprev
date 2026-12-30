@@ -32,7 +32,8 @@ export function abrir(tar,tipo,sha){ // devolve {nome: conteúdo}; recusa caminh
   if(!/^[0-7]+$/.test(t))throw Error('pacote estragado');const n=parseInt(t,8);p+=512;if(p+n>tar.length)throw Error('pacote cortado');
   r[nome]=tar.subarray(p,p+n);p+=Math.ceil(n/512)*512}
  if(tipo==='material'||tipo==='longo'){for(const x of ['config.json','textos.json'])if(!r[x])throw Error('falta '+x+' no pacote');
-  for(const x of tipo==='longo'?['foto.']:['voz.','foto.'])if(Object.keys(r).filter(n=>n.startsWith(x)).length!==1)throw Error(tipo==='longo'?'o pacote precisa de uma foto':'o pacote precisa de uma voz e uma foto')}
+  const semFoto=tipo==='longo'&&JSON.parse(r['config.json']).sem_apresentador===true;
+  for(const x of tipo==='longo'?['foto.']:['voz.','foto.'])if(Object.keys(r).filter(n=>n.startsWith(x)).length!==(semFoto?0:1))throw Error(semFoto?'este pacote não leva foto':tipo==='longo'?'o pacote precisa de uma foto':'o pacote precisa de uma voz e uma foto')}
  if(tipo==='fotos')soFotos(r);
  return r}
 const NOME_CENAS=/^cenas-(\d+)-(\d+)\.tar$/; // cenas-<tentativa>-<quantas>.tar

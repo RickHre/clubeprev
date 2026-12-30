@@ -14,6 +14,7 @@ body{overflow:hidden;position:relative;font:600 40px/1.2 Montserrat,"Segoe UI",s
 #legenda{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#fff;line-height:1.22;text-wrap:balance}
 #legenda span{background:#05090be6;border-radius:20px;padding:12px 28px}
 .deitado #legenda{left:260px;top:893px;width:1400px;height:130px;font-size:44px}.em_pe #legenda{left:170px;top:1435px;width:700px;height:170px;font-size:44px}
+#aviso{position:absolute;left:170px;width:700px;text-align:center}#aviso.pouco{top:1592px;font-size:30px;line-height:36px;color:var(--fraco);white-space:nowrap}#aviso.final{top:1118px;height:292px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:700;font-size:42px;line-height:1.18;text-wrap:balance}#aviso .marcacp{font-size:36px}#cena.comaviso{height:606px!important}
 #cena{position:absolute;display:flex;gap:50px;align-items:stretch}
 .deitado #cena{left:110px;top:60px;width:1700px;height:810px}.em_pe #cena{left:170px;top:490px;width:700px;height:920px;flex-direction:column;gap:24px}
 .deitado #cena.semlegenda{height:960px}
@@ -82,8 +83,9 @@ svg.ic{width:2.2em;height:2.2em;stroke:var(--claro);fill:none;stroke-width:3.2;s
 /* desenho em movimento: ocupa a tela toda; etiqueta em cima e uma palavra-chave por vez */
 #cena .anima{position:absolute;inset:0}.anima svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.anima .etiqueta{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:30px;white-space:nowrap}
 .anima .chave{position:absolute;left:0;right:0;top:70px;height:130px}.anima .chave p{position:absolute;left:0;right:0;top:0;text-align:center;font-weight:800;font-size:60px;line-height:1.14;text-wrap:balance}.em_pe .anima .chave{top:60px;height:112px}.em_pe .anima .chave p{font-size:46px}
+.predios{display:flex;flex-direction:column;gap:18px;width:100%}.predios>div{display:flex;align-items:center;gap:36px;height:184px;padding:0 34px;background:#132a2a;border:4px solid #2f5a50;border-radius:26px}.predios svg{width:190px;height:150px;flex:none}.predios p{font-weight:800;font-size:48px;text-align:left}
 .p-animacao #texto,.p-animacao #dentro{height:100%;position:static}
-</style><body><div id="fumo"></div><div id="topo"></div><div id="cena"></div><div id="legenda"><span></span></div>
+</style><body><div id="fumo"></div><div id="topo"></div><div id="cena"></div><div id="legenda"><span></span></div><div id="aviso"></div>
 <script src="desenhos.js"></script>
 <script>
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -114,6 +116,8 @@ const PECAS={
  tempo:c=>`<div class="linhat">${c.pontos.map(([a,b],i)=>(i?`<div class="seta"${ev('ponto'+(i+1),FORMATO==='em_pe'?'cresceY':'cresceX')}></div>${c.icone&&i===1?ic(c.icone)+`<div class="seta"${ev('ponto2',FORMATO==='em_pe'?'cresceY':'cresceX')}></div>`:''}`:'')+`<div class="card"${ev('ponto'+(i+1))}><p class="gr cl">${T(a)}</p>${b?`<p>${T(b)}</p>`:''}</div>`).join('')}</div>`,
  calendario(c){const[d1,d2,d3]=c.textos,dia=(n,k,cor,nm)=>`<span>${n}${k?`<u style="background:${cor}"${ev(nm)}>${n}</u>`:''}</span>`,mes=(a,b,f)=>`<div class="cal">${Array.from({length:b-a+1},(_,i)=>f(a+i)).join('')}</div>`;
   return`<div class="fila"><div class="card col"><p class="gr">Mês 1</p>${mes(1,28,n=>dia(n,n===c.deposito||n===c.saque,n===c.saque?'#f2d488':'#a9e2c0',n===c.saque?'saque':'deposito'))}</div><div class="card col"><p class="gr">Mês 2</p>${mes(1,14,n=>dia(n,n===c.deposito,'#3fae83','rende'))}${C.modo==='lado'?'</div></div><div class="col" style="gap:.15em">':''}<p class="gr" style="color:#a9e2c0;font-size:.85em"${ev('deposito')}>Dia ${c.deposito}: ${T(d1)}</p><p class="gr" style="color:#f2d488;font-size:.85em"${ev('saque')}>Dia ${c.saque}: ${T(d2)}</p><p class="gr" style="color:#3fae83;font-size:.85em"${ev('rende')}>Dia ${c.deposito} seguinte: ${T(d3)}</p></div>${C.modo==='lado'?'':'</div>'}`},
+ // quadros do mesmo tamanho, com os prédios do Animador; nenhum em destaque
+ predios:c=>`<div class="predios">${c.itens.map(([t,q])=>`<div><svg viewBox="-238 -390 476 394">${({banco,governo})[q]({x:0,y:0,s:1,faixa:''})}</svg><p>${T(t)}</p></div>`).join('')}</div>`,
  imposto:c=>`<div class="imp"><div style="flex:6;background:#24463f;color:#e4f1ea">${T(c.partes[0])}</div><div style="flex:2.6;background:#3fae83"${ev('rendimento')}>${T(c.partes[1])}</div><div style="flex:1.7;background:#f2d488"${ev('imposto')}>${T(c.partes[2])}</div></div>`,
  escada:c=>`<div class="esc">${c.degraus.map(([v,q],i)=>`<div><div class="deg"${ev('degrau'+(i+1),FORMATO==='em_pe'?'cresceX':'cresce')} style="${FORMATO==='em_pe'?`width:${50-i*7}%`:`height:${5.4-i*1.05}em`}">${T(v)}</div><p${ev('degrau'+(i+1))}>${T(q)}</p></div>`).join('')}</div>`,
  queda:c=>`<div class="card" style="width:100%"><p class="gr" style="text-align:left"${ev('inicio')}>${T(c.inicio)}</p><div class="iof">${c.alturas.map((v,i)=>`<div class="barra"${ev('grafico','cresce')} data-atraso="${i*.02}" style="height:${v}%;background:${i?'#3fae83':'#a9e2c0'}"></div>`).join('')}</div><p class="gr cl" style="text-align:right"${ev('fim')}>${T(c.fim)}</p></div>`,
@@ -132,9 +136,9 @@ function lugar(F,modo,lado,cheia,h){const[fx,fy,fw,fh]=F.rosto,[ax,ay,aw,ah]=F.a
  const cx=x+mx*s,cy=y+my*s,r=(k,d)=>k+d*s*ZOOM/2;
  return{s,x,y,w:aw*s,h:ah*s,cx,cy,cabeca:{left:r(cx,-fw),right:r(cx,fw),top:r(cy,-fh),bottom:r(cy,fh)}}}
 async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$('cena'),R=c.modo,LADO=R==='lado',SOLTO=R&&!LADO,G0=R&&op.fonte;document.body.className=FORMATO+(R?' pessoa':'');
- const topo=$('topo');topo.style.visibility=c.sem_pergunta?'hidden':'';topo.className=op.topo?.pergunta?'pergunta':'';topo.innerHTML=op.topo?.pergunta?lista(op.topo.pergunta).map(t=>`<span>${T(t)}</span>`).join(''):op.topo?.parte?`<i>${e(op.topo.parte[0])}</i><span>${T(op.topo.parte[1])}</span>`:'';
+ const topo=$('topo');topo.style.visibility=c.sem_pergunta?'hidden':'';topo.className=op.topo?.pergunta?'pergunta':'';topo.innerHTML=op.topo?.pergunta?lista(op.topo.pergunta).map(t=>`<span>${op.topo.acende?T(t).replace(T(op.topo.acende.texto),m=>`<mark class="luz">${m}</mark>`):T(t)}</span>`).join(''):op.topo?.parte?`<i>${e(op.topo.parte[0])}</i><span>${T(op.topo.parte[1])}</span>`:'';
  let J=R?lugar(G0,R,c.apresentador,op.cheia,352):null;const chao=op.legenda?870:1000;
- cena.className=[SOLTO?'solto':'p-'+c.peca,LADO?'lado '+c.apresentador:'',op.legenda?'':'semlegenda'].join(' ');cena.style.cssText='';
+ cena.className=[SOLTO?'solto':'p-'+c.peca,LADO?'lado '+c.apresentador:'',op.legenda?'':'semlegenda',op.aviso?.final?'comaviso':''].join(' ');cena.style.cssText='';
  const antes=op.antes,igual=antes&&antes.modo===R&&(!LADO||FORMATO==='em_pe'||antes.apresentador===c.apresentador);MOVE=0;PAINEL=0;let espera=false;
  const fumo=J=>{QUEIXO=FORMATO==='em_pe'?[(op.vem??(espera?lugar(G0,'cheia',null,op.cheia,352):J)).cabeca.bottom,J.cabeca.bottom]:null}; // em pé, a sombra acompanha o queixo durante a troca de lugar
  const area=()=>{if(!R)return;const b=J.cabeca.bottom+12;let q;
@@ -143,7 +147,7 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  cena.style.setProperty('--peqmin',(c.pequeno_minimo??30)+'px');
  ANIMA=null;const cab=c.peca==='animacao'?'':(c.etiqueta?`<span class="etiqueta">${T(c.etiqueta)}</span>`:'')+(c.titulo&&c.peca!=='cartao'?`<h1${ev('titulo')}>${T(c.titulo)}</h1>`:''),tt=c.peca==='tabela'&&!(FORMATO==='em_pe'&&op.topo&&!c.sem_pergunta)&&TABELAS[c.tabela]?.titulo,tab=tt?`<h1${ev('titulo')}>${T(tt)}</h1>`:'';
  if(!SOLTO&&!PECAS[c.peca])throw Error('peça que não existe: '+c.peca);
- const conv=op.convite?`<p class="convite"${ev('convite')}>${T(op.convite)}</p>`:'',marcaP=c.marca_canal?'<p class="marcacp"><b>Clube</b> <em>Prev</em></p>':'';
+ const conv=op.convite?`<p class="convite"${ev('convite')}>${T(op.convite)}</p>`:'',marcaP=c.marca_canal&&!op.aviso?.final?'<p class="marcacp"><b>Clube</b> <em>Prev</em></p>':'';
  if(SOLTO){const S=c.selo??{},l=R==='selo'?S.linhas??[]:[],pq0=R==='selo'?lista(S.pequeno??c.pequeno):[],curtas=pq0.every(t=>t.length<=36),pq=curtas||!pq0.length?pq0:[pq0.join(' ')],tr=R==='selo'?S.troca?.linhas??[]:[],abre=(n,x)=>`<div class="abre"${ev(n,'abre')}>${x}</div>`;ENT={};
   const m=R!=='selo'?'':(c.etiqueta?abre('etiqueta',`<span class="etiqueta">${T(c.etiqueta)}</span>`):'')+l.map((t,i)=>abre('selo'+(i+1),c.icone&&!i?`<div class="comicone">${ic(c.icone)}<p>${T(t)}</p></div>`:`<p>${T(t)}</p>`)).join('')+(pq.length?abre('pequeno',`<div class="pequeno${curtas?' inteira':''}">${pq.map(t=>`<p>${T(t)}</p>`).join('')}</div>`):'')+(marcaP?abre('marcacp',marcaP):'');
   l.forEach((_,i)=>ENT['selo'+(i+1)]=S.t?.[i]??0);if(pq.length&&typeof c.t.pequeno==='number')ENT.pequeno=c.t.pequeno;
@@ -157,8 +161,10 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  if(LADO){const t=primeiro();if(t>.5&&t<Infinity){if(antes?.modo==='lado')ENT=Object.fromEntries(Object.entries(ENT).map(([n,v])=>[n,v===t&&n!=='marca'?0:v]));else{espera=true;MOVE=t-.45}}
   if(!igual&&(antes||espera))PAINEL=MOVE+.4; // o painel aparece com ele já saindo do caminho
   const vazio=Math.max(primeiro(),PAINEL)-MOVE;if(vazio>.5)falhas.push(vazio===Infinity?'painel sem nenhum item':`painel vazio por ${vazio.toFixed(1)} s`)}
+ if(op.sozinho&&c.peca!=='animacao'){const t=primeiro();if(t>.5)falhas.push(t===Infinity?'tela sem nenhum item':`tela vazia por ${t.toFixed(1)} s`)}
  if(op.convite)ENT={...ENT,convite:Math.max(0,c.dur-4)};
- if(c.peca==='animacao'){ANIMA=animar(c,FORMATO,cena.querySelector('.anima'));ANIMA(c.dur);ENT={}}
+ if(c.peca==='animacao'){if(c.pessoa)ROUPA[c.titulo]=ROUPA[c.pessoa];const f=animar(c,FORMATO,cena.querySelector('.anima')),pal=cena.querySelector('.chave');
+  ANIMA=t=>{let s=f(t);if(c.palavras)s+=pal.innerHTML=chave(Math.min(t,c.dur),c.palavras);return s};ANIMA(c.dur);ENT={}}
  $('fumo').innerHTML=[!igual&&antes?.modo==='lado'?['sai',antes.apresentador]:0,LADO?[igual||!antes&&!espera?'fica':'entra',c.apresentador]:0].filter(Boolean).map(([k,l])=>`<div class="fumo ${l}" data-k="${k}"></div>`).join('');if(R)fumo(J);
  // maior letra que cabe
  const tx=$('texto'),d=$('dentro'),[min,max]=FORMATO==='deitado'?[30,R?SOLTO?72:62:c.peca==='texto'?104:70]:[30,R?SOLTO?60:52:c.peca==='texto'?84:60];let f=max;
@@ -171,6 +177,8 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  for(const p of cena.querySelectorAll('.convite')){const r=document.createRange();r.selectNodeContents(p);const g=getComputedStyle(p);p.style.width=Math.ceil(r.getBoundingClientRect().width+parseFloat(g.paddingLeft)*2)+2+'px'}
  EV=[...cena.querySelectorAll('[data-ev]')].filter(x=>x.style.display!=='contents').map(el=>({el,n:el.dataset.ev,tipo:el.dataset.tipo||'surge',atraso:+el.dataset.atraso||0,base:+getComputedStyle(el).opacity}));
  if(!SOLTO)for(const n in ENT)if(!['marca','rosto'].includes(n)&&!(n==='titulo'&&c.peca==='tabela')&&!EV.some(x=>x.n===n))falhas.push('entrada que não existe nesta cena: '+n);
+ const av=$('aviso');av.className=op.aviso?.final?'final':'pouco';av.innerHTML=op.aviso?`<p>${T(op.aviso.texto)}</p>${op.aviso.final&&c.marca_canal?'<div class="marcacp"><b>Clube</b> <em>Prev</em></div>':''}`:'';if(op.aviso?.final&&c.dur<3)falhas.push(`aviso final só por ${c.dur.toFixed(1)} s`);
+ const luz=topo.querySelector('.luz');if(luz)EV.push({el:luz,tipo:'luz',atraso:0,t:op.topo.acende.t,dur:.5});
  const papel=EV.find(x=>x.tipo==='papel');
  for(const m of cena.querySelectorAll('mark')){const pai=m.closest('[data-ev]')?.dataset.ev;EV.push({el:m,tipo:'risco',atraso:0,t:ENT.marca??((ENT[pai]??0)+(papel?1:.45)),dur:papel?.8:.5})}
  for(const x of EV){x.t??=ENT[x.n]??(SOLTO?0:undefined);if(x.tipo==='abre')x.h=x.el.offsetHeight;if(x.tipo==='papel')x.t=0;if(x.t===null)x.el.style.visibility='hidden'} // null = "nunca"
@@ -182,17 +190,18 @@ async function preparar(c,op){C=c;falhas=[];const ritmo=[];ENT=c.t;const cena=$(
  EV=EV.filter(x=>typeof x.t==='number');
  const L=$('legenda').firstElementChild;$('legenda').style.display=op.legenda?'':'none';
  desenhar(1e9);if(op.legenda)for(const b of c.legenda){legenda(b.texto);const lin=Math.round((L.offsetHeight-24)/(parseFloat(getComputedStyle(L).fontSize)*1.22));if(lin>2||L.offsetWidth>$('legenda').clientWidth+1)falhas.push(`legenda não cabe em 2 linhas: «${b.texto}»`);conferir(J)}else conferir(J);
- for(const x of EV)if(/\d/.test(x.el.textContent)&&x.tipo!=='papel'&&x.tipo!=='risco'&&c.dur-x.t-.35<3-1e-6&&!op.continua)ritmo.push(`número parado só ${(c.dur-x.t-.35).toFixed(1)} s: «${x.el.textContent}»`);
+ for(const x of EV)if(/\d/.test(x.el.textContent)&&x.tipo!=='papel'&&x.tipo!=='risco'&&x.tipo!=='luz'&&x.el.id!=='aviso'&&c.dur-x.t-.35<3-1e-6&&!op.continua)ritmo.push(`número parado só ${(c.dur-x.t-.35).toFixed(1)} s: «${x.el.textContent}»`);
  desenhar(0);
  return{ritmo:[...new Set(ritmo)],falhas:[...new Set(falhas)],letra:f,pessoa:J,move:MOVE,de:espera&&!antes?lugar(G0,'cheia',null,op.cheia,352):null,textos:cena.innerText.replace(/\s+/g,' ')}}
 // caixa da legenda na largura do texto, mesmo em 2 linhas
 function legenda(t){const L=$('legenda').firstElementChild;if(L.textContent===t)return;L.style.width='';L.textContent=t;const r=document.createRange();r.selectNodeContents(L);L.style.width=Math.ceil(r.getBoundingClientRect().width)+58+'px'}
 function conferir(J){const ve=s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'),H=J?.cabeca;
- for(const el of ve('#topo span,#topo i,#cena .convite,#legenda span,#cena .selo,#cena p,#cena h1,#cena .item span,#cena .cel span,#cena .rot,#cena .cab span,#cena .etiqueta,#cena .deg,#cena .card')){const q=el.getBoundingClientRect(),t=el.textContent.slice(0,60);if(!q.width)continue;
+ for(const el of ve('#topo span,#topo i,#aviso p,#cena .convite,#legenda span,#cena .selo,#cena p,#cena h1,#cena .item span,#cena .cel span,#cena .rot,#cena .cab span,#cena .etiqueta,#cena .deg,#cena .card')){const q=el.getBoundingClientRect(),t=el.textContent.slice(0,60);if(!q.width)continue;
   if(FORMATO==='em_pe'){if(q.left<69||q.top<309||q.bottom>1631||q.right>(q.bottom<=1001?1011:871))falhas.push(`fora da área segura: «${t}»`);if(q.bottom>1115&&q.top<1540&&q.left<169)falhas.push(`entre y 1115 e 1540 começa antes de x 170: «${t}»`)}
   else if(q.left<95||q.right>1825||q.top<53||q.bottom>1027)falhas.push(`perto demais da borda: «${t}»`);
   if(H&&q.left<H.right&&q.right>H.left&&q.top<H.bottom&&q.bottom>H.top)falhas.push(`cobre o rosto: «${t}»`)}
  if(H&&FORMATO==='em_pe'&&(H.left<70||H.right>(H.bottom<1000?1010:870)||H.top<475||H.bottom>1630))falhas.push('rosto fora da área segura');
+ const v=$('aviso').firstChild;if(v){const q=v.getBoundingClientRect(),l=caixa($('legenda').firstElementChild),f=$('aviso').className==='final';if(f?$('aviso').scrollHeight>$('aviso').clientHeight+1:l.y+l.h>q.top||v.scrollWidth>700)falhas.push('o aviso educativo não cabe')}
  const a=caixa($('cena')),b=caixa($('legenda'));if($('legenda').style.display!=='none'&&a.y+a.h>b.y)falhas.push('a tela encosta na legenda')}
 const vai=k=>k*k*(3-2*k); // começo e fim suaves, igual à conta do ffmpeg em longo.mjs
 const suave=k=>k>=1?1:1-(1-k)**3;
@@ -201,6 +210,7 @@ function desenhar(t){let s='';const pr=(t0,d)=>suave(Math.min(1,Math.max(0,(t-t0
  const mv=t0=>vai(Math.min(1,Math.max(0,(t-t0)/.6))),E=C.entra==='nada'||C.peca==='animacao'?1:pr(PAINEL,C.entra==='desliza'?.5:.35),tx=$('texto');s+=E.toFixed(3);tx.style.opacity=E;tx.style.transform=E<1?(C.entra==='desliza'?`translateX(${(1-E)*260}px)`:`translateY(${(1-E)*18}px)`):'';
  for(const x of EV){const k=C.entra==='nada'&&x.t<=0?1:pr(x.t+x.atraso,x.dur??({cresce:.5,cresceX:.5,cresceY:.4,enche:.4,devagar:2.5,desliza:.45}[x.tipo]??.35)),y=x.el.style;s+='|'+k.toFixed(3);
   if(x.tipo==='papel'){const b=pr(PAINEL,.7),z=Math.min(1,Math.max(0,(t-.9)/(x.t1-.9))),zz=z*z*(3-2*z),m=pr(x.marca,.6);y.filter=b<1?`blur(${((1-b)*20).toFixed(2)}px)`:'';x.q.style.transform=`scale(${(1/x.z+(1-1/x.z)*zz).toFixed(5)})`;for(const r of x.resto)r.style.opacity=1-.55*m;s+=`${b.toFixed(3)},${zz.toFixed(4)},${m.toFixed(3)}`}
+  else if(x.tipo==='luz'){y.backgroundSize=`${k*100}% .1em`;y.color=`color-mix(in srgb,#a9e2c0 ${(k*100).toFixed(1)}%,#e4f1ea)`}
   else if(x.tipo==='risco')y.backgroundSize=x.el.closest('.papel')?`${k*100}% 92%`:`${k*100}% .1em`;
   else if(x.tipo==='cresce')y.transform=k<1?`scaleY(${k})`:'';else if(x.tipo==='cresceY')y.transform=k<1?`scaleY(${k})`:'';
   else if(x.tipo==='cresceX'||x.tipo==='enche')y.transform=k<1?`scaleX(${k})`:'';else if(x.tipo==='devagar')y.transform=`scaleX(${k*.35})`;
